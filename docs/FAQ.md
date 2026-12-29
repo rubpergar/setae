@@ -22,7 +22,7 @@ No. The meter uses a stable relative 0-100 scale derived from the digital microp
 
 ## Can short sounds trigger an alert?
 
-The detector requires the level to remain above the configured threshold for the configured minimum duration. It also applies a configurable cooldown and hysteresis to avoid repeated alerts.
+The detector requires the level to remain above the configured threshold for the configured minimum duration. It also applies a configurable cooldown and a fixed hysteresis margin to avoid repeated alerts.
 
 ## What happens if I disconnect the microphone?
 

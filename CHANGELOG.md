@@ -29,14 +29,15 @@ There are no runtime application behavior changes in this release.
 
 ### Added
 
-- Public project documentation focused on local processing, privacy, and reproducible builds.
-- MIT license and contribution guidance.
-- Automated build and test workflow for Windows.
-- Portable release workflow with a ZIP package and SHA-256 file.
+- Application icon and in-app logo mark based on the updated Setae logo.
+
+### Changed
+
+- Adopted a minimal Whisper Capsule layout for the main window and refreshed the interface with the verified palette, accessible focus states, reduced-motion support, and smoother panel and notice transitions.
+- Refactored preference validation, monitoring, audio lifecycle, and settings persistence, and expanded automated tests.
 
 ### In progress
 
 - Validation with integrated, USB, Bluetooth, and headset microphones.
 - Long-session stability and resource measurements.
-- Release packaging for `win-x64`.
 - Authenticode signing and a system-tray background mode remain future work.

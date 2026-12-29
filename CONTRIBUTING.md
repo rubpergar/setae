@@ -21,6 +21,7 @@ Build and test from the repository root:
 
 ```text
 dotnet build Setae.sln -c Release
+dotnet test tests/Setae.App.Tests/Setae.App.Tests.csproj -c Release
 ```
 
 Create the portable application:

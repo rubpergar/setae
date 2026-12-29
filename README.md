@@ -1,8 +1,6 @@
 <div align="center">
 
-<!-- IMAGE SLOT 1: add the logo at `docs/images/setae-logo.png` and place it here.
 <img src="docs/images/setae-logo.png" alt="Setae logo" width="112">
--->
 
 <h1>Setae</h1>
 
@@ -41,7 +39,7 @@ It measures the level of the microphone signal, not speech content. There is no 
 <p align="center"><img src="docs/images/setae-main-window.png" alt="Setae main window showing the microphone level meter" width="520"></p>
 -->
 
-The main window shows a live relative level meter from 0 to 100, the configured threshold, the current monitoring state, and Start or Stop controls. The meter changes between normal, warning, and alert states as the input level changes.
+The main window is a compact capsule with a live relative level meter from 0 to 100, the configured threshold marker, the current monitoring state, Settings, and Start or Stop controls. The meter changes between normal, warning, and alert states as the input level changes.
 
 ## Features
 
