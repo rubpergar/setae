@@ -1,0 +1,1005 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estudio de mercado visual y comparativo de Setae frente a aplicaciones de monitorizaciÃ³n y procesamiento de micrÃ³fono.">
+  <meta name="theme-color" content="#15121C">
+  <link rel="icon" href="images/setae-logo.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Saira+Semi+Condensed:wght@800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <title>Setae | Estudio de mercado y direcciÃ³n visual</title>
+  <style>
+    :root {
+      --paper: #ece9ef;
+      --paper-deep: #ddd9e4;
+      --panel: rgba(255, 255, 255, .92);
+      --panel-soft: #f7f5f8;
+      --ink: #201c28;
+      --muted: #6c6574;
+      --line: #ded9e3;
+      --line-strong: #c8bfce;
+      --navy: #211c2b;
+      --navy-soft: #30283d;
+      --primary: #6b4de6;
+      --primary-strong: #5134c7;
+      --signal: #d9ff57;
+      --success: #176b4d;
+      --warning: #8a5a00;
+      --danger: #b42318;
+      --info: #155eef;
+      --shadow: 0 18px 52px rgba(43, 31, 58, .13);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(217, 255, 87, .16), transparent 28rem),
+        radial-gradient(circle at 100% 8%, rgba(107, 77, 230, .14), transparent 30rem),
+        var(--paper);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    a { color: inherit; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid #5134c7;
+      outline-offset: 3px;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 16px;
+      width: min(1480px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-self: start;
+      min-height: calc(100vh - 32px);
+      overflow: hidden;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(165deg, #211c2b, #15121c 72%);
+      box-shadow: var(--shadow);
+      color: #faf7f0;
+    }
+
+    .brand-lockup {
+      display: flex;
+      gap: 13px;
+      align-items: center;
+      padding: 25px 22px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, .12);
+    }
+
+    .brand-mark { width: 46px; height: 46px; flex: 0 0 auto; }
+    .eyebrow, .section-kicker {
+      color: var(--primary);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .15em;
+      line-height: 1.2;
+      text-transform: uppercase;
+    }
+    .sidebar .eyebrow { color: var(--signal); }
+    .wordmark {
+      font-family: "Saira Semi Condensed", "Inter", ui-sans-serif, system-ui, sans-serif;
+      font-size: 31px;
+      font-weight: 800;
+      letter-spacing: .02em;
+      line-height: 1;
+    }
+    .brand-lockup p {
+      margin: 7px 0 0;
+      color: rgba(250, 247, 240, .67);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .sidebar-nav {
+      display: grid;
+      gap: 4px;
+      padding: 18px 12px;
+    }
+    .sidebar-nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 10px;
+      color: rgba(250, 247, 240, .72);
+      font-size: 12px;
+      text-decoration: none;
+      transition: background .18s ease, color .18s ease;
+    }
+    .sidebar-nav a:hover, .sidebar-nav a.is-active {
+      background: rgba(217, 255, 87, .12);
+      color: #fff;
+    }
+    .nav-index {
+      display: grid;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 7px;
+      color: var(--signal);
+      font-size: 9px;
+      font-weight: 800;
+    }
+    .sidebar-note {
+      margin: auto 18px 18px;
+      padding: 14px;
+      border: 1px solid rgba(217, 255, 87, .18);
+      border-radius: 14px;
+      background: rgba(217, 255, 87, .07);
+      color: rgba(250, 247, 240, .72);
+      font-size: 11px;
+    }
+    .sidebar-note strong { display: block; margin-bottom: 4px; color: var(--signal); }
+
+    main { min-width: 0; padding-bottom: 34px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 42px;
+      padding: 0 5px 12px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .crumbs { letter-spacing: .02em; }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .56);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .status::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--signal);
+      box-shadow: 0 0 0 4px rgba(217, 255, 87, .2);
+      content: "";
+    }
+
+    .panel {
+      margin-top: 18px;
+      padding: clamp(22px, 3vw, 34px);
+      border: 1px solid rgba(32, 28, 40, .08);
+      border-radius: var(--radius-xl);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      scroll-margin-top: 20px;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(260px, .72fr);
+      gap: 24px;
+      padding: clamp(24px, 4vw, 46px);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(217, 255, 87, .17), transparent 22rem),
+        rgba(255, 255, 255, .94);
+    }
+    .hero h1 {
+      max-width: 790px;
+      margin: 12px 0 18px;
+      font-family: var(--font-display);
+      font-size: clamp(38px, 6vw, 76px);
+      font-weight: 800;
+      letter-spacing: -.075em;
+      line-height: .93;
+    }
+    .hero h1 span { color: var(--primary); }
+    .hero-lead {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(16px, 2vw, 19px);
+    }
+    .hero-aside {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 260px;
+      padding: 23px;
+      border-radius: var(--radius-lg);
+      background: var(--navy);
+      color: #faf7f0;
+    }
+    .hero-aside .eyebrow { color: var(--signal); }
+    .hero-aside strong {
+      display: block;
+      max-width: 330px;
+      margin: 16px 0;
+      font-size: clamp(26px, 3vw, 40px);
+      letter-spacing: -.05em;
+      line-height: .98;
+    }
+    .hero-aside p { margin: 0; color: rgba(250, 247, 240, .68); font-size: 12px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 22px; }
+    .tag, .badge {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel-soft);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .tag.accent { border-color: rgba(107, 77, 230, .22); background: #eeebff; color: var(--primary-strong); }
+    .tag.signal { border-color: rgba(112, 137, 0, .23); background: #f1facb; color: #4f6300; }
+    .badge.exact { border-color: #b4dfc9; background: #edf9f2; color: var(--success); }
+    .badge.approx { border-color: #f1d79d; background: #fff8e8; color: var(--warning); }
+    .badge.none { border-color: #d9d4de; background: #f4f2f5; color: var(--muted); }
+
+    h2, h3, p { overflow-wrap: anywhere; }
+    h2 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 38px);
+      letter-spacing: -.06em;
+      line-height: 1;
+    }
+    h3 { margin: 0; font-size: 18px; letter-spacing: -.035em; line-height: 1.1; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+    .section-head p { max-width: 560px; margin: 0; color: var(--muted); font-size: 13px; }
+    .section-kicker { margin-bottom: 9px; }
+    .muted { color: var(--muted); }
+    .small { color: var(--muted); font-size: 12px; }
+
+    .metric-grid, .insight-grid, .palette-grid, .swot-grid, .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .metric, .insight, .soft-card, .swot-card, .action-card {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--panel-soft);
+    }
+    .metric strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--primary-strong);
+      font-size: 29px;
+      letter-spacing: -.06em;
+      line-height: 1;
+    }
+    .metric span { color: var(--muted); font-size: 12px; }
+    .insight { min-height: 150px; }
+    .insight .icon, .swot-card .icon {
+      display: grid;
+      width: 31px;
+      height: 31px;
+      margin-bottom: 15px;
+      place-items: center;
+      border-radius: 10px;
+      background: #e9e5ff;
+      color: var(--primary-strong);
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .insight h3 { margin-bottom: 8px; }
+    .insight p, .soft-card p, .swot-card p, .action-card p { margin: 0; color: var(--muted); font-size: 12px; }
+
+    .map-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(230px, .65fr); gap: 16px; align-items: stretch; }
+    .map-card { overflow: hidden; padding: 10px 10px 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: #fbfafc; }
+    .map-svg { display: block; width: 100%; height: auto; min-height: 320px; }
+    .map-svg text { font-family: var(--font-body); }
+    .axis-note { fill: #665c6e; font-size: 11px; font-weight: 600; }
+    .plot-label { fill: #332b3e; font-size: 11px; font-weight: 800; }
+    .plot-sub { fill: #665c6e; font-size: 9px; }
+    .map-legend { display: grid; gap: 9px; padding: 20px; border-radius: var(--radius-lg); background: var(--navy); color: #faf7f0; }
+    .map-legend h3 { color: var(--signal); }
+    .map-legend p { margin: 0; color: rgba(250, 247, 240, .68); font-size: 12px; }
+    .legend-item { display: flex; gap: 9px; align-items: start; font-size: 11px; }
+    .legend-dot { width: 10px; height: 10px; flex: 0 0 auto; margin-top: 4px; border: 2px solid #fff; border-radius: 50%; background: var(--primary); }
+    .legend-dot.setae { background: var(--signal); border-color: var(--signal); }
+    .legend-dot.direct { background: #ff9671; }
+    .legend-dot.adjacent { background: #5865f2; }
+    .legend-dot.suite { background: #8c7cff; }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+    .filter-btn {
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .filter-btn:hover, .filter-btn.is-active { border-color: var(--primary); background: #eeebff; color: var(--primary-strong); }
+    .competitor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .competitor-card {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--panel-soft);
+    }
+    .competitor-card[hidden] { display: none; }
+    .competitor-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .competitor-title { display: flex; gap: 11px; align-items: center; }
+    .competitor-avatar {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--navy);
+      color: var(--signal);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .competitor-card h3 { margin-bottom: 4px; }
+    .competitor-card .type { color: var(--muted); font-size: 11px; }
+    .palette-block { display: grid; gap: 8px; }
+    .palette-block h4 { margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+    .swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+    .swatch {
+      position: relative;
+      display: flex;
+      min-height: 58px;
+      flex-direction: column;
+      justify-content: end;
+      gap: 2px;
+      padding: 7px;
+      border: 1px solid rgba(0, 0, 0, .08);
+      border-radius: 9px;
+      background: var(--swatch);
+      color: var(--swatch-text, #fff);
+      cursor: pointer;
+      text-align: left;
+    }
+    .swatch:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(25, 18, 34, .16); }
+    .swatch code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 9px; font-weight: 800; }
+    .swatch small { overflow: hidden; color: inherit; font-size: 8px; font-weight: 600; opacity: .78; text-overflow: ellipsis; white-space: nowrap; }
+    .palette-note { margin: 0; color: var(--muted); font-size: 10px; }
+    .competitor-body { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .competitor-body h4 { margin: 0 0 6px; font-size: 11px; }
+    .competitor-body ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 11px; }
+    .competitor-body li::before { display: inline-block; width: 15px; color: var(--success); content: "+"; font-weight: 800; }
+    .competitor-body .limit li::before { color: var(--danger); content: "âˆ’"; }
+    .competitor-footer { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: auto; padding-top: 2px; border-top: 1px solid var(--line); }
+    .competitor-footer a, .source-link { color: var(--primary-strong); font-size: 10px; font-weight: 700; }
+
+    .palette-overview { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 14px; }
+    .current-panel, .recommended-panel { padding: 21px; border-radius: var(--radius-lg); }
+    .current-panel { background: var(--navy); color: #faf7f0; }
+    .recommended-panel { border: 1px solid #cadb8c; background: #fbfdec; }
+    .current-panel h3, .recommended-panel h3 { margin-bottom: 7px; }
+    .current-panel p, .recommended-panel p { margin: 0 0 17px; font-size: 12px; }
+    .current-panel p { color: rgba(250, 247, 240, .68); }
+    .recommended-panel p { color: #5b633c; }
+    .palette-stack { display: grid; gap: 7px; }
+    .palette-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 68px; gap: 9px; align-items: center; font-size: 11px; }
+    .palette-row .bar { height: 23px; border: 1px solid rgba(0, 0, 0, .08); border-radius: 7px; background: var(--bar); }
+    .palette-row code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; font-weight: 800; }
+    .palette-row span { color: inherit; font-size: 10px; }
+    .recommended-panel .palette-row code { color: #4f6300; }
+    .contrast-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+    .contrast-chip { padding: 5px 7px; border: 1px solid #cadb8c; border-radius: 7px; background: #f1facb; color: #4f6300; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 9px; font-weight: 800; }
+    .usage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+    .usage { min-height: 75px; padding: 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }
+    .usage strong { display: block; margin-bottom: 4px; font-size: 10px; }
+    .usage p { margin: 0; color: var(--muted); font-size: 10px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+    table { width: 100%; min-width: 890px; border-collapse: collapse; background: #fff; font-size: 11px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+    tr:last-child th, tr:last-child td { border-bottom: 0; }
+    th { background: var(--navy); color: #faf7f0; font-size: 10px; font-weight: 700; }
+    th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; min-width: 195px; text-align: left; }
+    tbody th:first-child { background: #fff; color: var(--ink); font-size: 11px; }
+    td:first-child { background: #fff; color: var(--ink); font-weight: 700; }
+    tr:nth-child(even) td { background: #fbfafc; }
+    tr:nth-child(even) td:first-child { background: #fbfafc; }
+    tbody tr:nth-child(even) th:first-child { background: #fbfafc; }
+    .cell { display: inline-grid; min-width: 24px; height: 24px; place-items: center; border-radius: 8px; font-weight: 800; }
+    .cell.yes { background: #e4f5ec; color: var(--success); }
+    .cell.partial { background: #fff3d6; color: var(--warning); }
+    .cell.no { background: #f8e4e3; color: var(--danger); }
+    .table-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+
+    .swot-grid { grid-template-columns: 1fr 1fr; }
+    .swot-card { min-height: 185px; }
+    .swot-card.strength { border-color: #b8dcc8; background: #f2faf5; }
+    .swot-card.weakness { border-color: #f0c7bf; background: #fff6f3; }
+    .swot-card.strength .icon { background: #dff3e7; color: var(--success); }
+    .swot-card.weakness .icon { background: #fbe3de; color: var(--danger); }
+    .swot-card h3 { margin-bottom: 9px; }
+    .swot-list { display: grid; gap: 7px; margin: 13px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 11px; }
+    .swot-list li { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 6px; }
+    .swot-list li::before { font-weight: 800; }
+    .strength .swot-list li::before { color: var(--success); content: "+"; }
+    .weakness .swot-list li::before { color: var(--danger); content: "!"; }
+    .priority { float: right; padding: 4px 6px; border-radius: 999px; background: #fbe3de; color: var(--danger); font-size: 9px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+
+    .action-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .action-card { position: relative; min-height: 155px; }
+    .action-number { display: block; margin-bottom: 18px; color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+    .action-card h3 { margin-bottom: 8px; }
+    .recommendation {
+      margin-top: 14px;
+      padding: 20px;
+      border: 1px solid #cadb8c;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, #f1facb, #fbfdec);
+    }
+    .recommendation strong { display: block; margin-bottom: 6px; color: #4f6300; font-size: 18px; letter-spacing: -.035em; }
+    .recommendation p { max-width: 850px; margin: 0; color: #5b633c; font-size: 13px; }
+
+    .source-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 18px; margin: 0; padding: 0; list-style: none; }
+    .source-list li { display: grid; grid-template-columns: 31px minmax(0, 1fr); gap: 9px; align-items: start; color: var(--muted); font-size: 11px; }
+    .source-index { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 8px; background: #eeebff; color: var(--primary-strong); font-size: 10px; font-weight: 800; }
+    .method-note { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 10; padding: 10px 13px; border-radius: 10px; background: var(--navy); box-shadow: var(--shadow); color: #fff; font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s ease, transform .18s ease; }
+    .toast.is-visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1040px) {
+      .shell { grid-template-columns: 220px minmax(0, 1fr); }
+      .hero, .map-layout, .palette-overview { grid-template-columns: 1fr; }
+      .metric-grid, .insight-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .usage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 800px) {
+      .shell { display: block; padding: 10px; }
+      .sidebar { position: static; min-height: auto; margin-bottom: 10px; }
+      .brand-lockup { padding: 17px; }
+      .sidebar-nav { display: flex; overflow-x: auto; padding: 10px; }
+      .sidebar-nav a { flex: 0 0 auto; }
+      .sidebar-note { display: none; }
+      .topbar { padding-inline: 2px; }
+      .competitor-grid, .swot-grid, .action-grid { grid-template-columns: 1fr; }
+      .metric-grid, .insight-grid { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .section-head p { margin-top: 12px; }
+    }
+    @media (max-width: 480px) {
+      body { font-size: 14px; }
+      .panel { padding: 20px 16px; border-radius: 18px; }
+      .hero { padding: 22px 18px; }
+      .hero h1 { font-size: 43px; }
+      .hero-aside { min-height: 220px; }
+      .competitor-body { grid-template-columns: 1fr; }
+      .palette-row { grid-template-columns: 76px minmax(0, 1fr) 62px; }
+      .usage-grid { grid-template-columns: 1fr; }
+      .source-list { grid-template-columns: 1fr; }
+      .map-svg { min-height: 285px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="NavegaciÃ³n del estudio">
+      <div class="brand-lockup">
+        <img class="brand-mark" src="images/setae-logo.png" alt="Setae">
+        <div>
+          <div class="eyebrow">Setae / research</div>
+          <div class="wordmark">Setae</div>
+          <p>Estudio visual y competitivo</p>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <a class="is-active" href="#resumen"><span class="nav-index">01</span>Resumen ejecutivo</a>
+        <a href="#mercado"><span class="nav-index">02</span>Mapa de mercado</a>
+        <a href="#colores"><span class="nav-index">03</span>Paletas comparadas</a>
+        <a href="#comparativa"><span class="nav-index">04</span>Comparativa</a>
+        <a href="#direccion"><span class="nav-index">05</span>DirecciÃ³n propuesta</a>
+        <a href="#fuentes"><span class="nav-index">06</span>Fuentes y mÃ©todo</a>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Corte de datos</strong>
+        21.09.2026 Â· fuentes pÃºblicas consultadas y cÃ³digo de Setae revisado localmente.
+      </div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <span class="crumbs">docs / estudio de mercado / direcciÃ³n visual</span>
+        <span class="status">Provisional Â· v0.1</span>
+      </div>
+
+      <section class="panel hero" id="resumen">
+        <div>
+          <div class="section-kicker">DecisiÃ³n de diseÃ±o</div>
+          <h1>Destacar sin convertirte en <span>otro mezclador.</span></h1>
+          <p class="hero-lead">El hueco de Setae no estÃ¡ en tener mÃ¡s filtros de audio. EstÃ¡ en ayudar a una persona a regular su propia voz, de forma privada, transversal y sin cambiar la seÃ±al que reciben sus aplicaciones.</p>
+          <div class="tag-row">
+            <span class="tag accent">feedback personal</span>
+            <span class="tag signal">local-first</span>
+            <span class="tag">Windows 10/11</span>
+            <span class="tag">sin cuenta</span>
+          </div>
+        </div>
+        <div class="hero-aside">
+          <div>
+            <div class="eyebrow">Posicionamiento recomendado</div>
+            <strong>El recordatorio privado de volumen para tu micrÃ³fono.</strong>
+          </div>
+          <p>No grabar. No transcribir. No enrutar. Detectar una elevaciÃ³n sostenida y avisar con calma.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Lectura rÃ¡pida</div>
+            <h2>Tres conclusiones accionables</h2>
+          </div>
+          <p>La competencia directa es escasa. La presiÃ³n real viene de herramientas que ya estÃ¡n abiertas y resuelven el problema por otra vÃ­a.</p>
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><strong>8</strong><span>alternativas revisadas entre competencia directa, adyacentes y sustitutos</span></div>
+          <div class="metric"><strong>1</strong><span>espacio poco ocupado: feedback al hablante sin alterar su audio</span></div>
+          <div class="metric"><strong>3</strong><span>colores dominantes del mercado: azul, gris oscuro y semÃ¡ntica trÃ¡fico</span></div>
+        </div>
+        <div class="insight-grid" style="margin-top: 12px">
+          <article class="insight">
+            <div class="icon">â†—</div>
+            <h3>La ventaja es conceptual</h3>
+            <p>Setae observa el nivel para que el usuario corrija su comportamiento. OBS, Sonar, Wave Link y VoiceMeeter tienden a corregir la seÃ±al por Ã©l.</p>
+          </article>
+          <article class="insight">
+            <div class="icon">â—Œ</div>
+            <h3>La privacidad debe verse</h3>
+            <p>â€œProcesamiento localâ€ es diferenciador, pero debe aparecer como estado y explicaciÃ³n de primer nivel, no quedar oculto en la documentaciÃ³n.</p>
+          </article>
+          <article class="insight">
+            <div class="icon">!</div>
+            <h3>La fricciÃ³n operativa es el riesgo</h3>
+            <p>El hueco de bandeja, arranque y calibraciÃ³n hace que una herramienta simple pierda frente a suites que ya viven en segundo plano.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel" id="mercado">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">01 / Mapa de mercado</div>
+            <h2>Dos maneras de resolver el mismo malestar</h2>
+          </div>
+          <p>El eje horizontal va de feedback personal a procesamiento/routing. El eje vertical va de soluciÃ³n acotada a suite completa.</p>
+        </div>
+        <div class="map-layout">
+          <div class="map-card">
+            <svg class="map-svg" viewBox="0 0 760 420" role="img" aria-label="Mapa competitivo: Setae destaca por feedback personal con poco procesamiento de seÃ±al">
+              <rect x="70" y="30" width="650" height="320" rx="18" fill="#fff" stroke="#ded9e3" />
+              <path d="M395 30V350M70 190H720" stroke="#ded9e3" stroke-dasharray="5 7" />
+              <text x="84" y="373" class="axis-note">feedback personal</text>
+              <text x="708" y="373" text-anchor="end" class="axis-note">procesamiento / routing</text>
+              <text x="60" y="341" text-anchor="end" class="axis-note">simple</text>
+              <text x="60" y="43" text-anchor="end" class="axis-note">completo</text>
+              <text x="27" y="193" text-anchor="middle" transform="rotate(-90 27 193)" class="axis-note">complejidad â†‘</text>
+
+              <circle cx="143" cy="276" r="18" fill="#d9ff57" stroke="#211c2b" stroke-width="3" />
+              <text x="143" y="280" text-anchor="middle" class="plot-label">S</text>
+              <text x="169" y="272" class="plot-label">Setae</text>
+              <text x="169" y="287" class="plot-sub">aviso local</text>
+
+              <circle cx="224" cy="300" r="12" fill="#ff9671" stroke="#fff" stroke-width="3" />
+              <text x="244" y="305" class="plot-label">soundWarning</text>
+              <circle cx="225" cy="255" r="12" fill="#ff9671" stroke="#fff" stroke-width="3" />
+              <text x="245" y="260" class="plot-label">ScreamLock</text>
+              <circle cx="304" cy="220" r="12" fill="#ff9671" stroke="#fff" stroke-width="3" />
+              <text x="324" y="225" class="plot-label">Mic Monitor</text>
+
+              <circle cx="534" cy="160" r="12" fill="#5865f2" stroke="#fff" stroke-width="3" />
+              <text x="554" y="165" class="plot-label">Discord</text>
+              <circle cx="572" cy="140" r="12" fill="#8c7cff" stroke="#fff" stroke-width="3" />
+              <text x="592" y="145" class="plot-label">Sonar</text>
+              <circle cx="588" cy="100" r="12" fill="#8c7cff" stroke="#fff" stroke-width="3" />
+              <text x="608" y="105" class="plot-label">OBS</text>
+              <circle cx="500" cy="80" r="12" fill="#8c7cff" stroke="#fff" stroke-width="3" />
+              <text x="520" y="85" class="plot-label">Wave Link</text>
+              <circle cx="655" cy="65" r="12" fill="#8c7cff" stroke="#fff" stroke-width="3" />
+              <text x="675" y="70" class="plot-label">VoiceMeeter</text>
+            </svg>
+            <p class="small">Lectura: Setae queda abajo a la izquierda, junto a las soluciones simples, pero mÃ¡s orientado al feedback personal que a la correcciÃ³n automÃ¡tica de la seÃ±al.</p>
+          </div>
+          <div class="map-legend">
+            <h3>Lectura estratÃ©gica</h3>
+            <p>El cuadrante inferior izquierdo es la oportunidad: mucha ayuda al hablante y poca intervenciÃ³n tÃ©cnica.</p>
+            <div class="legend-item"><span class="legend-dot setae"></span><span><strong>Setae:</strong> recordatorio privado, simple y transversal.</span></div>
+            <div class="legend-item"><span class="legend-dot direct"></span><span><strong>Directos:</strong> avisan o reaccionan, pero tienen menor pulido, son punitivos o exigen cable virtual.</span></div>
+            <div class="legend-item"><span class="legend-dot adjacent"></span><span><strong>Adyacentes:</strong> Discord reduce la fricciÃ³n por estar dentro de la conversaciÃ³n, aunque no cubre el caso transversal.</span></div>
+            <div class="legend-item"><span class="legend-dot suite"></span><span><strong>Sustitutos:</strong> potentes, conocidos y mÃ¡s completos, pero resuelven mezcla, routing o transmisiÃ³n.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="colores">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">02 / Paletas comparadas</div>
+            <h2>El mercado habla en azul; Setae puede hablar en lima</h2>
+          </div>
+          <p>Los hexÃ¡gonos exactos proceden de SVG, CSS o cÃ³digo pÃºblico. Los aproximados se han inferido de capturas, temas nativos o interfaces visibles y estÃ¡n etiquetados como tales.</p>
+        </div>
+        <div class="filter-row" aria-label="Filtrar competidores">
+          <button class="filter-btn is-active" type="button" data-filter="all" aria-pressed="true">Todos</button>
+          <button class="filter-btn" type="button" data-filter="direct" aria-pressed="false">Directos</button>
+          <button class="filter-btn" type="button" data-filter="adjacent" aria-pressed="false">Adyacentes</button>
+          <button class="filter-btn" type="button" data-filter="substitute" aria-pressed="false">Sustitutos</button>
+        </div>
+        <div class="competitor-grid" id="competitorGrid"></div>
+        <noscript>
+          <div class="soft-card" style="margin-top: 14px">
+            <h3>Resumen disponible sin JavaScript</h3>
+            <p>Activa JavaScript para ver las fichas completas, los filtros y la copia de hexÃ¡gonos. Este resumen conserva las aplicaciones y familias cromÃ¡ticas principales.</p>
+            <ul class="source-list" style="margin-top: 12px">
+              <li><span class="source-index">01</span><span><strong>Mic Monitor:</strong> #0D1117, #161B22, #58A6FF, #3FB950 Â· directo.</span></li>
+              <li><span class="source-index">02</span><span><strong>ScreamLock:</strong> interfaz Windows nativa Â· directo.</span></li>
+              <li><span class="source-index">03</span><span><strong>soundWarning:</strong> interfaz WinForms nativa Â· directo.</span></li>
+              <li><span class="source-index">04</span><span><strong>Discord:</strong> #5865F2, #E0E3FF, #000000 en logo Â· adyacente.</span></li>
+              <li><span class="source-index">05</span><span><strong>OBS Studio:</strong> monocromo y UI oscura aproximada Â· sustituto.</span></li>
+              <li><span class="source-index">06</span><span><strong>SteelSeries Sonar:</strong> monocromo y UI oscura aproximada Â· sustituto.</span></li>
+              <li><span class="source-index">07</span><span><strong>Elgato Wave Link:</strong> blanco/negro y UI oscura aproximada Â· sustituto.</span></li>
+              <li><span class="source-index">08</span><span><strong>VoiceMeeter Banana:</strong> negro, gris y naranja aproximados Â· sustituto.</span></li>
+            </ul>
+          </div>
+        </noscript>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Paleta de Setae</div>
+            <h2>Lo que existe frente a lo que puede distinguir</h2>
+          </div>
+          <p>La propuesta no es cambiar colores semÃ¡nticos: verde, amarillo y rojo siguen comunicando nivel. El cambio estÃ¡ en la personalidad del canvas, las superficies y el acento de marca.</p>
+        </div>
+        <div class="palette-overview">
+          <article class="current-panel">
+            <h3>Paleta actual verificada</h3>
+            <p>Fondo azul-gris, superficies oscuras, verde menta como acento y logo Ã­ndigo.</p>
+            <div class="palette-stack">
+              <div class="palette-row"><span>Logo / ink</span><div class="bar" style="--bar:#111318"></div><code>#111318</code></div>
+              <div class="palette-row"><span>Logo / wave</span><div class="bar" style="--bar:#5659E8"></div><code>#5659E8</code></div>
+              <div class="palette-row"><span>Canvas</span><div class="bar" style="--bar:#0F141A"></div><code>#0F141A</code></div>
+              <div class="palette-row"><span>Surface</span><div class="bar" style="--bar:#171D25"></div><code>#171D25</code></div>
+              <div class="palette-row"><span>Accent</span><div class="bar" style="--bar:#78E2B0"></div><code>#78E2B0</code></div>
+              <div class="palette-row"><span>Danger</span><div class="bar" style="--bar:#FF7E8E"></div><code>#FF7E8E</code></div>
+            </div>
+          </article>
+          <article class="recommended-panel">
+            <h3>DirecciÃ³n propuesta: â€œQuiet Signalâ€</h3>
+            <p>Base ciruela casi negra y lima Ã¡cido de seÃ±al. Se aleja de los azules de Discord/Mic Monitor sin perder calma ni contraste.</p>
+            <div class="palette-stack">
+              <div class="palette-row"><span>Logo / ink</span><div class="bar" style="--bar:#15121C"></div><code>#15121C</code></div>
+              <div class="palette-row"><span>Logo / signal</span><div class="bar" style="--bar:#D9FF57"></div><code>#D9FF57</code></div>
+              <div class="palette-row"><span>Canvas</span><div class="bar" style="--bar:#15121C"></div><code>#15121C</code></div>
+              <div class="palette-row"><span>Surface</span><div class="bar" style="--bar:#211C2B"></div><code>#211C2B</code></div>
+              <div class="palette-row"><span>Control</span><div class="bar" style="--bar:#2C243B"></div><code>#2C243B</code></div>
+              <div class="palette-row"><span>Text</span><div class="bar" style="--bar:#FAF7F0"></div><code>#FAF7F0</code></div>
+            </div>
+            <div class="contrast-row">
+              <span class="contrast-chip">signal / canvas: <b data-contrast="#D9FF57,#15121C">--</b></span>
+              <span class="contrast-chip">text / canvas: <b data-contrast="#FAF7F0,#15121C">--</b></span>
+              <span class="contrast-chip">focus / canvas: <b data-contrast="#A7D8FF,#15121C">--</b></span>
+            </div>
+          </article>
+        </div>
+        <div class="usage-grid">
+          <div class="usage"><strong>Marca</strong><p>Lima para onda, logo activo y estado de escucha.</p></div>
+          <div class="usage"><strong>Medidor</strong><p>Lima â†’ Ã¡mbar â†’ coral. El color solo acompaÃ±a al nivel y al texto.</p></div>
+          <div class="usage"><strong>Acciones</strong><p>Lima en la acciÃ³n principal; superficies ciruela para controles secundarios.</p></div>
+          <div class="usage"><strong>Privacidad</strong><p>Una insignia estable, no alarmista: â€œprocesamiento localâ€.</p></div>
+        </div>
+      </section>
+
+      <section class="panel" id="comparativa">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">03 / Comparativa funcional</div>
+            <h2>La simplicidad gana donde el objetivo es estrecho</h2>
+          </div>
+          <p>La matriz compara capacidades que afectan directamente a la promesa de Setae. No pretende valorar calidad de audio general ni tamaÃ±o de audiencia.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Criterio</th>
+                <th scope="col">Setae</th>
+                <th scope="col">Mic<br>Monitor</th>
+                <th scope="col">Scream<br>Lock</th>
+                <th scope="col">sound<br>Warning</th>
+                <th scope="col">Discord</th>
+                <th scope="col">OBS</th>
+                <th scope="col">Sonar</th>
+                <th scope="col">Wave<br>Link</th>
+                <th scope="col">Voice<br>Meeter</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Avisa al propio hablante</th><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell partial" title="Parcial">~</span></td><td><span class="cell partial" title="Consecuencia punitiva">~</span></td><td><span class="cell yes" title="SÃ­, con diÃ¡logo">âœ“</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td></tr>
+              <tr><th scope="row">Alertas sostenidas / cooldown</th><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell no" title="No documentado">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td><td><span class="cell no" title="No">Ã—</span></td></tr>
+              <tr><th scope="row">Funciona sin enrutar / modificar audio</th><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell no" title="Necesita cable virtual">Ã—</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell partial" title="Dentro de Discord">~</span></td><td><span class="cell partial" title="Puede aplicar filtros">~</span></td><td><span class="cell no" title="Procesa y enruta">Ã—</span></td><td><span class="cell no" title="Procesa y enruta">Ã—</span></td><td><span class="cell no" title="Procesa y enruta">Ã—</span></td></tr>
+              <tr><th scope="row">Configurar en menos de un minuto</th><td><span class="cell yes" title="SÃ­, objetivo Ãºnico">âœ“</span></td><td><span class="cell partial" title="Cable virtual">~</span></td><td><span class="cell partial" title="Instalador y permisos">~</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell yes" title="Ya instalado para muchos">âœ“</span></td><td><span class="cell no" title="Suite completa">Ã—</span></td><td><span class="cell partial" title="Suite gaming">~</span></td><td><span class="cell partial" title="Suite de creador">~</span></td><td><span class="cell no" title="Driver y routing">Ã—</span></td></tr>
+              <tr><th scope="row">Privacidad local sin cuenta</th><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell yes" title="Declarada">âœ“</span></td><td><span class="cell yes" title="Local">âœ“</span></td><td><span class="cell yes" title="Local">âœ“</span></td><td><span class="cell no" title="Servicio conectado">Ã—</span></td><td><span class="cell partial" title="Depende del uso">~</span></td><td><span class="cell partial" title="Suite conectada">~</span></td><td><span class="cell partial" title="Suite conectada">~</span></td><td><span class="cell yes" title="Declarada">âœ“</span></td></tr>
+              <tr><th scope="row">Bandeja / inicio automÃ¡tico</th><td><span class="cell no" title="Pendiente">Ã—</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell no" title="No documentado">Ã—</span></td><td><span class="cell yes" title="SÃ­">âœ“</span></td><td><span class="cell partial" title="ConfiguraciÃ³n disponible">~</span></td><td><span class="cell yes" title="Suite persistente">âœ“</span></td><td><span class="cell yes" title="Suite persistente">âœ“</span></td><td><span class="cell partial" title="AplicaciÃ³n persistente">~</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">âœ“ cubierto Â· ~ parcial o depende del contexto Â· Ã— no es parte de la propuesta. Las filas de instalaciÃ³n y bandeja son lecturas de producto, no benchmarks de tiempo medidos.</p>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">04 / Fortalezas y debilidades</div>
+            <h2>DÃ³nde ganar ahora y quÃ© cerrar despuÃ©s</h2>
+          </div>
+          <p>Las fortalezas son defensas de posicionamiento. Las debilidades son mejoras concretas para no perder por fricciÃ³n frente a sustitutos mÃ¡s maduros.</p>
+        </div>
+        <div class="swot-grid">
+          <article class="swot-card strength">
+            <div class="icon">+</div>
+            <h3>Fortalezas frente a la competencia</h3>
+            <ul class="swot-list">
+              <li><span>Promesa Ãºnica y fÃ¡cil de explicar: avisar al hablante, no arreglar su audio.</span></li>
+              <li><span>Privacidad verificable: sin grabaciÃ³n, transcripciÃ³n, cuenta, telemetrÃ­a ni red en ejecuciÃ³n.</span></li>
+              <li><span>DetecciÃ³n mÃ¡s cuidadosa que un pico: umbral, duraciÃ³n mÃ­nima, cooldown e histÃ©resis.</span></li>
+              <li><span>No crea cable virtual ni altera lo que reciben Discord, Teams, OBS u otras aplicaciones.</span></li>
+              <li><span>Portable, ligera y con una sola tarea principal.</span></li>
+            </ul>
+          </article>
+          <article class="swot-card weakness">
+            <div class="icon">!</div>
+            <span class="priority">prioridad alta</span>
+            <h3>Debilidades que frenan la adopciÃ³n</h3>
+            <ul class="swot-list">
+              <li><span>Sin bandeja del sistema ni arranque automÃ¡tico: no acompaÃ±a al usuario de forma persistente.</span></li>
+              <li><span>Sin calibraciÃ³n guiada del nivel habitual: el primer umbral se ajusta a mano.</span></li>
+              <li><span>Solo Windows y escala relativa 0â€“100: no compite como instrumento acÃºstico en dB SPL.</span></li>
+              <li><span>Sin overlay, hotkey global ni perfiles para juego, llamada o streaming.</span></li>
+              <li><span>La interfaz visible estÃ¡ en inglÃ©s y faltan capturas pÃºblicas para demostrar el producto.</span></li>
+            </ul>
+          </article>
+        </div>
+        <div class="recommendation">
+          <strong>DecisiÃ³n recomendada: no aÃ±adir un mezclador.</strong>
+          <p>Primero haz que Setae sea imposible de olvidar: bandeja, autostart, calibraciÃ³n rÃ¡pida y un aviso personal configurable. Esas mejoras aumentan la recurrencia sin diluir la diferencia principal.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="direccion">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">05 / DirecciÃ³n de producto</div>
+            <h2>Una interfaz serena que reacciona con precisiÃ³n</h2>
+          </div>
+          <p>La paleta recomendada debe apoyar el comportamiento: lectura rÃ¡pida, aviso no agresivo y suficiente contraste para una ventana compacta.</p>
+        </div>
+        <div class="action-grid">
+          <article class="action-card"><span class="action-number">01 / PERSISTENCIA</span><h3>Siempre disponible, nunca invasivo</h3><p>Bandeja del sistema, arranque y overlay opcional. La aplicaciÃ³n debe desaparecer de la vista sin desaparecer del flujo.</p></article>
+          <article class="action-card"><span class="action-number">02 / ARRANQUE</span><h3>Calibrar antes de configurar</h3><p>Un recorrido de 20â€“30 segundos que observe el nivel habitual y proponga un umbral con una explicaciÃ³n humana.</p></article>
+          <article class="action-card"><span class="action-number">03 / CONFIANZA</span><h3>Hacer visible lo local</h3><p>Estado â€œprocesamiento localâ€, indicador de que no se guarda audio y una pÃ¡gina de privacidad dentro del producto.</p></article>
+          <article class="action-card"><span class="action-number">04 / FEEDBACK</span><h3>El usuario debe entender la causa</h3><p>Separar â€œnivel altoâ€, â€œmanteniendo el nivelâ€ y â€œaviso enviadoâ€. Evita que el color sea el Ãºnico lenguaje.</p></article>
+          <article class="action-card"><span class="action-number">05 / DIFERENCIA</span><h3>Menos panel, mÃ¡s seÃ±al</h3><p>Conservar el medidor compacto. No copiar docks, mezcladores ni ecualizadores que ya dominan el resto del mercado.</p></article>
+          <article class="action-card"><span class="action-number">06 / ALCANCE</span><h3>Medir Ã©xito por correcciÃ³n</h3><p>La mÃ©trica de producto es que el usuario baje su voz antes del aviso repetido, no que la seÃ±al suene mÃ¡s procesada.</p></article>
+        </div>
+      </section>
+
+      <section class="panel" id="fuentes">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">06 / Fuentes y mÃ©todo</div>
+            <h2>QuÃ© estÃ¡ verificado y quÃ© es aproximaciÃ³n</h2>
+          </div>
+          <p>Estudio de escritorio, no encuesta de usuarios ni prueba comparativa de calidad de audio.</p>
+        </div>
+        <ol class="source-list">
+          <li><span class="source-index">S</span><span><strong>Setae:</strong> <a class="source-link" href="../README.md">README local</a> y <a class="source-link" href="images/setae-logo.png">logo</a> y <a class="source-link" href="../src/Setae.App/App.xaml">App.xaml</a>.</span></li>
+          <li><span class="source-index">01</span><span><strong>Mic Monitor:</strong> <a class="source-link" href="https://github.com/SaintIDX/Mic-Monitor">repositorio pÃºblico</a> y cÃ³digo de la paleta Tkinter.</span></li>
+          <li><span class="source-index">02</span><span><strong>ScreamLock:</strong> <a class="source-link" href="https://github.com/Maximvs-z/ScreamLock">repositorio pÃºblico</a>, ScreamLock Config y ScreamLock Setup.</span></li>
+          <li><span class="source-index">03</span><span><strong>soundWarning:</strong> <a class="source-link" href="https://github.com/salmanmkc/Csharp_soundWarning">repositorio pÃºblico</a> y formulario WinForms.</span></li>
+          <li><span class="source-index">04</span><span><strong>OBS Studio:</strong> <a class="source-link" href="https://obsproject.com/">sitio oficial</a> y <a class="source-link" href="https://obsproject.com/kb/filters-guide">guÃ­a de filtros</a>.</span></li>
+          <li><span class="source-index">05</span><span><strong>Discord:</strong> <a class="source-link" href="https://discord.com/branding">guÃ­a de marca oficial</a> y documentaciÃ³n pÃºblica de voz.</span></li>
+          <li><span class="source-index">06</span><span><strong>SteelSeries Sonar:</strong> <a class="source-link" href="https://steelseries.com/gg/sonar">pÃ¡gina oficial</a> y capturas pÃºblicas de la interfaz.</span></li>
+          <li><span class="source-index">07</span><span><strong>Elgato Wave Link:</strong> <a class="source-link" href="https://www.elgato.com/us/en/s/wave-link-app">pÃ¡gina oficial Wave Link 3.0</a>.</span></li>
+          <li><span class="source-index">08</span><span><strong>VoiceMeeter Banana:</strong> <a class="source-link" href="https://vb-audio.com/Voicemeeter/banana.htm">pÃ¡gina oficial</a> y capturas del producto.</span></li>
+        </ol>
+        <p class="method-note"><strong>ConvenciÃ³n de color:</strong> â€œExactoâ€ significa que el valor aparece en una fuente de cÃ³digo o guÃ­a de marca. â€œAproximadoâ€ significa que se ha estimado desde una captura, una interfaz nativa o una observaciÃ³n visual; sirve para comparar familias cromÃ¡ticas, no para reconstruir una marca ajena. Los logos de competidores sin guÃ­a pÃºblica se marcan como â€œno localizadoâ€ y no se inventa un color de marca. Las frases sobre predominio cromÃ¡tico son una lectura cualitativa del conjunto revisado, no un estudio estadÃ­stico del mercado completo.</p>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const competitors = [
+      {
+        id: "mic-monitor", name: "Mic Monitor", type: "Directo Â· limitador con cable virtual", category: "direct", mark: "MM", certainty: "exact",
+        logo: { status: "No se localizÃ³ un logo independiente", colors: [] },
+        ui: [
+          ["#0D1117", "canvas", "exact"], ["#161B22", "surface", "exact"], ["#58A6FF", "acento", "exact"], ["#3FB950", "normal", "exact"], ["#D29922", "aviso", "exact"]
+        ],
+        summary: "Calibra el nivel y silencia o comprime la salida cuando detecta golpes, gritos o picos.",
+        wins: ["CalibraciÃ³n automÃ¡tica y baseline", "Bandeja y arranque con Windows", "Gate o compresor"],
+        limits: ["Exige VB-Audio Virtual Cable", "Modifica la seÃ±al que reciben otras apps", "MÃ¡s configuraciÃ³n tÃ©cnica que Setae"],
+        source: "https://github.com/SaintIDX/Mic-Monitor"
+      },
+      {
+        id: "screamlock", name: "ScreamLock", type: "Directo Â· consecuencia automÃ¡tica", category: "direct", mark: "SL", certainty: "approx",
+        logo: { status: "No se localizÃ³ un logo o paleta propia", colors: [] },
+        ui: [["#F0F0F0", "fondo nativo", "approx"], ["#FFFFFF", "superficie", "approx"], ["#000000", "texto", "approx"], ["#C8C8C8", "borde", "approx"], ["#00A000", "medidor", "approx"]],
+        summary: "Monitoriza el micrÃ³fono y bloquea Windows si el nivel permanece sobre un umbral configurable.",
+        wins: ["Se ejecuta en segundo plano", "Sensibilidad en dB y medidor de prueba", "Instalador y autostart"],
+        limits: ["Consecuencia agresiva: bloquea la sesiÃ³n", "Orientado a control parental", "GUI nativa y poco expresiva"],
+        source: "https://github.com/Maximvs-z/ScreamLock"
+      },
+      {
+        id: "sound-warning", name: "soundWarning", type: "Directo Â· alerta WinForms", category: "direct", mark: "SW", certainty: "approx",
+        logo: { status: "Icono de proyecto; colores no declarados", colors: [] },
+        ui: [["#F0F0F0", "fondo nativo", "approx"], ["#FFFFFF", "control", "approx"], ["#000000", "texto", "approx"], ["#0078D4", "sistema", "approx"]],
+        summary: "AplicaciÃ³n pequeÃ±a que alerta cuando el micrÃ³fono o los altavoces superan el nivel 65.",
+        wins: ["Concepto muy cercano", "Medidor y selecciÃ³n de dispositivo", "ImplementaciÃ³n mÃ­nima"],
+        limits: ["Umbral codificado", "MessageBox intrusivo", "Sin duraciÃ³n mÃ­nima ni cooldown documentados"],
+        source: "https://github.com/salmanmkc/Csharp_soundWarning"
+      },
+      {
+        id: "discord", name: "Discord", type: "Adyacente Â· comunicaciÃ³n y voz", category: "adjacent", mark: "D", certainty: "mixed",
+        logo: { status: "GuÃ­a de marca oficial", colors: [["#5865F2", "blurple", "exact"], ["#E0E3FF", "light blurple", "exact"], ["#000000", "black", "exact"]] },
+        ui: [["#313338", "fondo", "approx"], ["#2B2D31", "panel", "approx"], ["#1E1F22", "barra", "approx"], ["#F2F3F5", "texto", "approx"], ["#23A559", "estado", "approx"]],
+        summary: "Resuelve parte del problema dentro de su propia llamada con sensibilidad, supresiÃ³n y prueba de micrÃ³fono.",
+        wins: ["Ya estÃ¡ abierto durante muchas llamadas y partidas", "Prueba de micrÃ³fono y procesamiento automÃ¡tico", "FricciÃ³n casi nula para usuarios existentes"],
+        limits: ["Necesita cuenta y conexiÃ³n", "Controla transmisiÃ³n, no hÃ¡bito de volumen", "No cubre Teams, OBS u otras apps"],
+        source: "https://discord.com/branding"
+      },
+      {
+        id: "obs", name: "OBS Studio", type: "Sustituto Â· producciÃ³n y streaming", category: "substitute", mark: "OBS", certainty: "approx",
+        logo: { status: "Marca monocroma; hex no publicado como guÃ­a completa", colors: [["#FFFFFF", "white", "approx"], ["#C9C9C9", "gray", "approx"], ["#1B1B1B", "dark", "approx"]] },
+        ui: [["#18181B", "canvas", "approx"], ["#242424", "panel", "approx"], ["#303030", "control", "approx"], ["#F4F4F4", "texto", "approx"], ["#3FB950", "nivel", "approx"]],
+        summary: "Plataforma completa de grabaciÃ³n y streaming con medidor, mezclador y filtros por fuente.",
+        wins: ["Reconocimiento y distribuciÃ³n muy altos", "Filtros maduros: gate, supresiÃ³n, compresor y limiter", "Multiplataforma y extensible"],
+        limits: ["Excesivo para un aviso personal", "No centra la alerta sostenida al hablante", "Mayor complejidad y superficie de configuraciÃ³n"],
+        source: "https://obsproject.com/"
+      },
+      {
+        id: "sonar", name: "SteelSeries Sonar", type: "Sustituto Â· audio gaming", category: "substitute", mark: "SS", certainty: "approx",
+        logo: { status: "Marca SteelSeries monocroma; interfaz estimada", colors: [["#FFFFFF", "white", "approx"], ["#000000", "black", "approx"]] },
+        ui: [["#0B0B0B", "canvas", "approx"], ["#1F1F1F", "panel", "approx"], ["#343434", "control", "approx"], ["#F0F0F0", "texto", "approx"], ["#53C8F3", "acento", "approx"]],
+        summary: "Suite gaming con mezcla por aplicaciÃ³n, presets, EQ, gate, compresor y cancelaciÃ³n de ruido.",
+        wins: ["Muy adecuada para juegos y streaming", "Presets y routing por aplicaciÃ³n", "Procesamiento de micrÃ³fono integrado"],
+        limits: ["Suite grande para una necesidad concreta", "Procesa la seÃ±al en vez de educar al hablante", "AÃ±ade procesos y servicios de fondo"],
+        source: "https://steelseries.com/gg/sonar"
+      },
+      {
+        id: "wave-link", name: "Elgato Wave Link", type: "Sustituto Â· mezclador de creador", category: "substitute", mark: "EL", certainty: "approx",
+        logo: { status: "Logo blanco/negro; paleta hex completa no localizada", colors: [["#000000", "black", "approx"], ["#FFFFFF", "white", "approx"]] },
+        ui: [["#0C0D0F", "canvas", "approx"], ["#1B1D21", "panel", "approx"], ["#30343A", "control", "approx"], ["#F4F4F5", "texto", "approx"], ["#4CB7F5", "acento", "approx"]],
+        summary: "Mezclador virtual para creadores con hasta cinco mezclas, routing por aplicaciÃ³n y efectos.",
+        wins: ["Ruteo profesional para stream, VOD y Discord", "Funciona con micrÃ³fonos de terceros", "Gratis, sin suscripciÃ³n y con integraciÃ³n Stream Deck"],
+        limits: ["Mucho mÃ¡s complejo que Setae", "No ofrece recordatorio personal sostenido", "La versiÃ³n actual exige Windows 11 o macOS reciente"],
+        source: "https://www.elgato.com/us/en/s/wave-link-app"
+      },
+      {
+        id: "voicemeeter", name: "VoiceMeeter Banana", type: "Sustituto Â· mixer virtual avanzado", category: "substitute", mark: "VB", certainty: "approx",
+        logo: { status: "Paleta hex pÃºblica no localizada", colors: [["#202020", "black", "approx"], ["#E9E9E9", "light", "approx"], ["#F28C28", "orange", "approx"]] },
+        ui: [["#252525", "canvas", "approx"], ["#454545", "panel", "approx"], ["#606060", "control", "approx"], ["#E9E9E9", "texto", "approx"], ["#5BBE43", "nivel", "approx"]],
+        summary: "Mezclador virtual con entradas fÃ­sicas y virtuales, buses, EQ, gate, compresor y limiter.",
+        wins: ["Control tÃ©cnico muy completo", "Puede contener niveles con gate/compresor/limiter", "No requiere conexiÃ³n ni recopila datos segÃºn el fabricante"],
+        limits: ["Drivers, routing y reinicios", "Interfaz compleja para un problema sencillo", "No propone el concepto de aviso al hablante"],
+        source: "https://vb-audio.com/Voicemeeter/banana.htm"
+      }
+    ];
+
+    const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+    const textColor = (hex) => {
+      const value = hex.replace("#", "");
+      const rgb = [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16) / 255);
+      const linear = rgb.map((channel) => channel <= .03928 ? channel / 12.92 : Math.pow((channel + .055) / 1.055, 2.4));
+      const luminance = .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+      return luminance > .42 ? "#201c28" : "#ffffff";
+    };
+    const renderSwatches = (colors) => colors.length ? `<div class="swatches">${colors.map(([hex, label, certainty]) => `<button class="swatch" type="button" style="--swatch:${hex};--swatch-text:${textColor(hex)}" data-copy="${hex}" title="Copiar ${hex}"><code>${hex}</code><small>${escapeHtml(label)}</small></button>`).join("")}</div>` : `<p class="palette-note">${"No se localizÃ³ una paleta de logo pÃºblica independiente."}</p>`;
+    const renderPaletteBlock = (title, colors, emptyStatus) => `<div class="palette-block"><h4>${title} <span class="badge ${colors.length ? (colors.some((color) => color[2] === "approx") ? "approx" : "exact") : "none"}">${colors.length ? (colors.some((color) => color[2] === "approx") ? "incluye aproximaciones" : "exacto") : "no localizado"}</span></h4>${colors.length ? renderSwatches(colors) : `<p class="palette-note">${escapeHtml(emptyStatus)}</p>`}</div>`;
+    const renderCompetitor = (item) => `<article class="competitor-card" data-category="${item.category}">
+      <div class="competitor-top"><div class="competitor-title"><div class="competitor-avatar">${escapeHtml(item.mark)}</div><div><h3>${escapeHtml(item.name)}</h3><div class="type">${escapeHtml(item.type)}</div></div></div><span class="badge ${item.certainty === "exact" ? "exact" : "approx"}">${item.certainty === "exact" ? "datos exactos" : "datos mixtos"}</span></div>
+      <p class="small">${escapeHtml(item.summary)}</p>
+      ${renderPaletteBlock("Logo", item.logo.colors, item.logo.status)}
+      ${renderPaletteBlock("Interfaz", item.ui, "No se localizÃ³ una paleta de interfaz pÃºblica.")}
+      <div class="competitor-body"><div><h4>Fortalezas</h4><ul>${item.wins.map((entry) => `<li>${escapeHtml(entry)}</li>`).join("")}</ul></div><div class="limit"><h4>Frente a Setae</h4><ul>${item.limits.map((entry) => `<li>${escapeHtml(entry)}</li>`).join("")}</ul></div></div>
+      <div class="competitor-footer"><span class="small">Fuente primaria</span><a href="${item.source}">Abrir referencia â†—</a></div>
+    </article>`;
+    document.getElementById("competitorGrid").innerHTML = competitors.map(renderCompetitor).join("");
+
+    const toast = document.getElementById("toast");
+    let toastTimer;
+    document.addEventListener("click", async (event) => {
+      const swatch = event.target.closest("[data-copy]");
+      if (!swatch) return;
+      const value = swatch.dataset.copy;
+      try {
+        await navigator.clipboard.writeText(value);
+        toast.textContent = `${value} copiado`;
+      } catch {
+        toast.textContent = value;
+      }
+      toast.classList.add("is-visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 1600);
+    });
+
+    document.querySelectorAll(".filter-btn").forEach((button) => button.addEventListener("click", () => {
+      const filter = button.dataset.filter;
+      document.querySelectorAll(".filter-btn").forEach((item) => {
+        item.classList.toggle("is-active", item === button);
+        item.setAttribute("aria-pressed", item === button ? "true" : "false");
+      });
+      document.querySelectorAll(".competitor-card").forEach((card) => { card.hidden = filter !== "all" && card.dataset.category !== filter; });
+    }));
+
+    const contrastRatio = (foreground, background) => {
+      const luminance = (hex) => {
+        const rgb = [0, 2, 4].map((index) => parseInt(hex.slice(index + 1, index + 3), 16) / 255);
+        const linear = rgb.map((channel) => channel <= .03928 ? channel / 12.92 : Math.pow((channel + .055) / 1.055, 2.4));
+        return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+      };
+      const first = luminance(foreground); const second = luminance(background);
+      return ((Math.max(first, second) + .05) / (Math.min(first, second) + .05)).toFixed(1);
+    };
+    document.querySelectorAll("[data-contrast]").forEach((element) => {
+      const [foreground, background] = element.dataset.contrast.split(",");
+      element.textContent = `${contrastRatio(foreground, background)}:1`;
+    });
+
+    document.querySelectorAll(".cell").forEach((cell) => {
+      cell.setAttribute("aria-label", cell.title || cell.textContent.trim());
+    });
+
+    const sections = [...document.querySelectorAll("main section[id]")];
+    const navLinks = [...document.querySelectorAll(".sidebar-nav a")];
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      navLinks.forEach((link) => link.classList.toggle("is-active", link.getAttribute("href") === `#${entry.target.id}`));
+    }), { rootMargin: "-20% 0px -65% 0px", threshold: 0 });
+    sections.forEach((section) => observer.observe(section));
+  </script>
+</body>
+</html>

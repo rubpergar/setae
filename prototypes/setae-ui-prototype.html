@@ -1,0 +1,1657 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway UI exploration for Setae. Not production code.
+  Question: what should the Setae desktop UI look like?
+  Five structurally different variants live on this page and switch with ?variant=A..E:
+    A · Signal Card      — compact production-like card with inline settings
+    B · Studio Console   — two-column console with large readout and vertical meter
+    C · Whisper Capsule  — minimal horizontal capsule with a settings drawer
+    D · Calibration Ring — circular gauge with task-focused sections
+    E · Preset Board     — preset-first board with a fine-tuning inspector
+  Open this file directly in a browser (or serve the repo with any static server).
+  State is in memory only; refreshing resets it. Arrow keys cycle variants.
+  References: Mirando UI criteria (persistent labels, visible focus, text + color states,
+  inline field errors, reduced-motion support, primary/secondary hierarchy).
+  Palette: ink #111318, wave #5659E8, canvas #0F141A, surface #171D25,
+  accent #78E2B0, danger #FF7E8E.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Setae UI prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #111318;
+      --wave: #5659E8;
+      --canvas: #0F141A;
+      --surface: #171D25;
+      --control: #202A35;
+      --control-hover: #293542;
+      --control-pressed: #334253;
+      --panel-border: #2D3A48;
+      --border: #60748A;
+      --border-strong: #8095AC;
+      --text: #F2F6FA;
+      --muted: #9EADBD;
+      --dim: #7E8EA3;
+      --accent: #78E2B0;
+      --accent-hover: #93EBC3;
+      --accent-pressed: #5CCB98;
+      --danger: #FF7E8E;
+      --warning: #F6C76D;
+      --focus: #8F92FF;
+      --inactive: #26313D;
+      --radius-control: 8px;
+      --radius-panel: 14px;
+      --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --field-label: 0.8125rem;
+      --caption: 0.75rem;
+      --body: 0.875rem;
+      --title: 1.09375rem;
+      --display-sm: 2rem;
+      --display-md: 2.75rem;
+      --display-lg: 3.5rem;
+      --shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px 20px 96px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(86, 89, 232, 0.12), transparent 30rem),
+        radial-gradient(circle at 95% 100%, rgba(120, 226, 176, 0.07), transparent 26rem),
+        var(--canvas);
+      font-family: var(--font);
+      font-size: var(--body);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input, select { font: inherit; }
+    button, select, input[type="range"], input[type="checkbox"] { cursor: pointer; }
+    button { color: inherit; }
+    a { color: inherit; }
+    ::selection { color: var(--text); background: var(--wave); }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .app-root { width: 100%; display: flex; justify-content: center; }
+    .app-root > section { width: 100%; display: flex; justify-content: center; }
+
+    .logo { display: block; width: 30px; height: 30px; flex: 0 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-name { font-size: var(--title); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--control);
+      color: var(--muted);
+      font-size: var(--caption);
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .local-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .surface-panel {
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-panel);
+      background: var(--surface);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      background: var(--control);
+      color: var(--text);
+      font-size: var(--field-label);
+      font-weight: 600;
+      line-height: 1;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
+    }
+    .btn:hover { background: var(--control-hover); border-color: var(--border-strong); }
+    .btn:active { background: var(--control-pressed); transform: translateY(1px); }
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--ink);
+    }
+    .btn-primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+    .btn-primary:active { border-color: var(--accent-pressed); background: var(--accent-pressed); }
+    .btn-soft {
+      border-color: transparent;
+      background: var(--control);
+    }
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+    .btn-ghost:hover { color: var(--text); background: var(--control-hover); border-color: transparent; }
+    .btn svg, .icon-button svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    .btn[data-action="toggle"] .icon-stop { display: none; }
+    [data-running="true"] .btn[data-action="toggle"] .icon-play { display: none; }
+    [data-running="true"] .btn[data-action="toggle"] .icon-stop { display: block; }
+    [data-running="true"] .btn[data-action="toggle"].btn-primary {
+      border-color: var(--control);
+      background: var(--control);
+      color: var(--text);
+    }
+    [data-running="true"] .btn[data-action="toggle"].btn-primary:hover {
+      background: var(--control-hover);
+      border-color: var(--border-strong);
+    }
+
+    .icon-button {
+      display: inline-grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      background: var(--control);
+      color: var(--text);
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    .icon-button:hover { background: var(--control-hover); border-color: var(--border-strong); }
+    .icon-button[aria-expanded="true"] { border-color: var(--wave); background: var(--control-pressed); }
+
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .label-row { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+    .field-label { color: var(--text); font-size: var(--field-label); font-weight: 600; line-height: 1.35; }
+    .info {
+      display: inline-grid;
+      width: 18px;
+      height: 18px;
+      place-items: center;
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      background: var(--control);
+      color: var(--muted);
+      font-size: var(--caption);
+      font-weight: 600;
+      line-height: 1;
+    }
+    .caption {
+      margin: 0;
+      color: var(--muted);
+      font-size: var(--caption);
+      line-height: 1.4;
+      text-wrap: pretty;
+    }
+    .error-text {
+      margin: 0;
+      color: var(--danger);
+      font-size: var(--caption);
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .input, .select {
+      width: 100%;
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      background: var(--control);
+      color: var(--text);
+      font-size: var(--body);
+      line-height: 1.4;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+    .select { padding-right: 32px; }
+    .input:hover, .select:hover { border-color: var(--border-strong); }
+    .input:focus-visible, .select:focus-visible { outline-offset: 2px; }
+    .input[aria-invalid="true"] { border-color: var(--danger); }
+    .input-unit { position: relative; }
+    .input-unit .input { padding-right: 40px; font-variant-numeric: tabular-nums; }
+    .input-unit .unit {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: var(--caption);
+      pointer-events: none;
+    }
+
+    .range {
+      width: 100%;
+      height: 28px;
+      margin: 0;
+      appearance: none;
+      background: transparent;
+    }
+    .range::-webkit-slider-runnable-track {
+      height: 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--accent) 0 calc(var(--range-progress, 0) * 1%), var(--control) calc(var(--range-progress, 0) * 1%) 100%);
+    }
+    .range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--control); }
+    .range::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--accent); }
+    .range::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+      margin-top: -7px;
+      appearance: none;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      background: var(--canvas);
+      box-shadow: 0 0 0 2px var(--canvas);
+    }
+    .range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      background: var(--canvas);
+    }
+    .range:focus-visible { outline-offset: 4px; }
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    .slider-row .range { flex: 1 1 auto; }
+    .value-badge {
+      min-width: 36px;
+      color: var(--accent);
+      font-size: var(--body);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .check { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; position: relative; }
+    .check input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .check-box {
+      display: grid;
+      width: 18px;
+      height: 18px;
+      place-items: center;
+      flex: 0 0 auto;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 5px;
+      background: var(--control);
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    .check-box::after {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border: solid var(--ink);
+      border-width: 0 0 2px 2px;
+      opacity: 0;
+      transform: translateY(-1px) rotate(-45deg) scale(0.8);
+      transition: opacity 140ms ease, transform 160ms var(--ease-out);
+    }
+    .check input:checked + .check-box { border-color: var(--accent); background: var(--accent); }
+    .check input:checked + .check-box::after { opacity: 1; transform: translateY(-1px) rotate(-45deg) scale(1); }
+    .check input:hover + .check-box { border-color: var(--accent); }
+    .check input:focus-visible + .check-box { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .check-text { font-size: var(--field-label); color: var(--text); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      width: fit-content;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--control);
+      color: var(--muted);
+      font-size: var(--field-label);
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+    }
+    .status-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    [data-status="normal"] .status-pill { color: var(--accent); border-color: rgba(120, 226, 176, 0.45); }
+    [data-status="pending"] .status-pill,
+    [data-status="loud"] .status-pill { color: var(--danger); border-color: rgba(255, 126, 142, 0.55); background: rgba(255, 126, 142, 0.08); }
+    [data-status="pending"] .status-pill { color: var(--warning); border-color: rgba(246, 199, 109, 0.45); background: rgba(246, 199, 109, 0.07); }
+
+    .notice {
+      margin: 0;
+      color: var(--muted);
+      font-size: var(--field-label);
+      line-height: 1.45;
+      max-width: 60ch;
+      text-wrap: pretty;
+    }
+    .notice:empty { display: none; }
+
+    .meter-track {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-control);
+      background: var(--canvas);
+    }
+    .meter-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: calc(var(--level, 0) * 1%);
+      border-radius: 3px;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--level-color, var(--accent)) 88%, white), var(--level-color, var(--accent)));
+      transition: background-color 160ms ease;
+    }
+    .threshold-mark {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: calc(var(--threshold, 50) * 1%);
+      width: 2px;
+      border-radius: 1px;
+      background: var(--text);
+      transform: translateX(-1px);
+    }
+    .meter-scale {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: var(--caption);
+      font-variant-numeric: tabular-nums;
+    }
+    .threshold-caption {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: var(--caption);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .restore-note {
+      color: var(--accent);
+      font-size: var(--caption);
+      font-variant-numeric: tabular-nums;
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    .restore-note.is-visible { opacity: 1; }
+
+    .reveal {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      visibility: hidden;
+      transition: grid-template-rows 230ms var(--ease-out), opacity 180ms ease, visibility 0s linear 230ms;
+    }
+    .reveal.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      visibility: visible;
+      transition: grid-template-rows 230ms var(--ease-out), opacity 180ms ease, visibility 0s;
+    }
+    .reveal-inner { overflow: hidden; min-height: 0; }
+
+    /* ---------- A · Signal Card ---------- */
+    .variant-a .window {
+      width: min(400px, 100%);
+      display: grid;
+      gap: 16px;
+    }
+    .variant-a .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .variant-a .meter-card { padding: 14px 16px; display: grid; gap: 0; }
+    .variant-a .meter-track { height: 46px; margin-top: 2px; }
+    .variant-a .meter-scale { margin: 6px 1px 0; }
+    .variant-a .status-pill { margin-top: 12px; }
+    .variant-a .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .variant-a .settings-panel { margin-top: -2px; }
+    .variant-a .settings-card { margin-top: 14px; padding: 14px 16px; display: grid; gap: 14px; }
+    .variant-a .two-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+    .variant-a .checks { display: flex; flex-wrap: wrap; gap: 14px; }
+    .variant-a .settings-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* ---------- B · Studio Console ---------- */
+    .variant-b .console { width: min(820px, 100%); overflow: hidden; box-shadow: var(--shadow); }
+    .variant-b .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .variant-b .console-body { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .variant-b .stage {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 14px;
+      padding: 26px 20px;
+      border-right: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(86, 89, 232, 0.06), transparent 55%);
+    }
+    .variant-b .level-readout { display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+    .variant-b .level-number { font-size: var(--display-lg); font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--level-color, var(--muted)); }
+    .variant-b .level-unit { color: var(--muted); font-size: var(--caption); font-weight: 600; }
+    .variant-b .vertical-meter {
+      position: relative;
+      width: 28px;
+      height: 176px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--canvas);
+    }
+    .variant-b .vertical-fill {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: calc(var(--level, 0) * 1%);
+      background: linear-gradient(to top, var(--level-color, var(--accent)), color-mix(in srgb, var(--level-color, var(--accent)) 78%, white));
+    }
+    .variant-b .vertical-threshold {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      bottom: calc(var(--threshold, 50) * 1%);
+      height: 2px;
+      border-radius: 2px;
+      background: var(--text);
+      transform: translateY(1px);
+    }
+    .variant-b .stage-scale { display: flex; gap: 8px; color: var(--muted); font-size: var(--caption); font-variant-numeric: tabular-nums; }
+    .variant-b .inspector { display: grid; gap: 16px; padding: 20px; align-content: start; }
+    .variant-b .inspector-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+    .variant-b .console-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 20, 26, 0.5);
+    }
+    .variant-b .transport { display: flex; align-items: center; gap: 10px; }
+    .variant-b .transport .btn { min-width: 132px; min-height: 42px; font-size: var(--body); }
+    .variant-b .foot-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    /* ---------- C · Whisper Capsule ---------- */
+    .variant-c .capsule-shell { width: min(580px, 100%); display: grid; gap: 12px; justify-items: center; }
+    .variant-c .capsule {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 68px;
+      padding: 12px 14px 12px 16px;
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .variant-c .capsule .logo { width: 26px; height: 26px; }
+    .variant-c .capsule-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .variant-c .capsule-brand strong { font-size: var(--body); font-weight: 600; }
+    .variant-c .capsule-meter { flex: 1 1 auto; min-width: 72px; display: grid; gap: 5px; }
+    .variant-c .capsule-meter .meter-track { height: 8px; border-radius: 999px; }
+    .variant-c .capsule-meter .threshold-mark { top: -2px; bottom: -2px; }
+    .variant-c .capsule-status { font-size: var(--caption); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .variant-c[data-status="normal"] .capsule-status { color: var(--accent); }
+    .variant-c[data-status="pending"] .capsule-status { color: var(--warning); }
+    .variant-c[data-status="loud"] .capsule-status { color: var(--danger); }
+    .variant-c .capsule-actions { display: flex; align-items: center; gap: 8px; }
+    .variant-c .capsule .btn-primary { border-radius: 999px; min-height: 40px; padding: 0 16px; }
+    .variant-c .drawer { width: 100%; }
+    .variant-c .drawer-card { margin-top: 2px; padding: 16px; display: grid; gap: 14px; }
+    .variant-c .drawer-top { display: grid; gap: 14px; }
+    .variant-c .drawer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+    .variant-c .drawer-checks { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+    .variant-c .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .variant-c .local-line { display: flex; align-items: center; gap: 8px; }
+
+    /* ---------- D · Calibration Ring ---------- */
+    .variant-d .calibration { width: min(470px, 100%); overflow: hidden; }
+    .variant-d .calibration-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 0; }
+    .variant-d .ring-wrap { display: grid; justify-items: center; gap: 10px; padding: 8px 18px 14px; }
+    .variant-d .ring { width: 214px; height: 214px; overflow: visible; }
+    .variant-d .ring-track { fill: none; stroke: var(--control); stroke-width: 14; }
+    .variant-d .ring-progress {
+      fill: none;
+      stroke: var(--level-color, var(--accent));
+      stroke-width: 14;
+      stroke-linecap: round;
+      stroke-dasharray: 515.22;
+      stroke-dashoffset: 515.22;
+      transition: stroke 160ms ease;
+    }
+    .variant-d .ring-threshold {
+      stroke: var(--text);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+    .variant-d .ring-center { font-variant-numeric: tabular-nums; }
+    .variant-d .ring-number { font-size: var(--display-md); font-weight: 600; line-height: 1; fill: var(--text); }
+    .variant-d .ring-caption { font-size: 0.75rem; fill: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .variant-d .sections { border-top: 1px solid var(--border); }
+    .variant-d details { border-bottom: 1px solid var(--border); }
+    .variant-d summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      color: var(--text);
+      font-size: var(--field-label);
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+    .variant-d summary::-webkit-details-marker { display: none; }
+    .variant-d summary::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border: solid var(--muted);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      transition: transform 180ms var(--ease-out);
+    }
+    .variant-d details[open] summary::after { transform: rotate(-135deg); }
+    .variant-d .details-body { padding: 0 18px 16px; display: grid; gap: 14px; }
+    .variant-d .calibration-foot { display: flex; align-items: center; gap: 10px; padding: 16px 18px; flex-wrap: wrap; }
+    .variant-d .calibration-foot .btn-primary { flex: 1 1 180px; min-height: 42px; }
+
+    /* ---------- E · Preset Board ---------- */
+    .variant-e .board { width: min(760px, 100%); display: grid; gap: 14px; }
+    .variant-e .board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .variant-e .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .variant-e .preset {
+      display: grid;
+      gap: 4px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      transition: border-color 160ms ease, background-color 160ms ease;
+    }
+    .variant-e .preset:hover { border-color: var(--border-strong); background: var(--control); }
+    .variant-e .preset[aria-pressed="true"] { border-color: var(--accent); background: rgba(120, 226, 176, 0.08); }
+    .variant-e .preset-level { font-size: var(--caption); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .variant-e .preset[aria-pressed="true"] .preset-level { color: var(--accent); }
+    .variant-e .preset-name { font-size: var(--body); font-weight: 600; }
+    .variant-e .preset-copy { font-size: var(--caption); color: var(--muted); line-height: 1.4; }
+    .variant-e .board-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr); gap: 14px; align-items: start; }
+    .variant-e .monitor-card { display: grid; gap: 14px; padding: 18px; }
+    .variant-e .monitor-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .variant-e .monitor-meta { display: flex; align-items: baseline; gap: 8px; color: var(--muted); font-size: var(--caption); font-variant-numeric: tabular-nums; }
+    .variant-e .monitor-level { color: var(--text); font-size: var(--display-sm); font-weight: 600; line-height: 1; }
+    .variant-e .monitor-card .meter-track { height: 42px; }
+    .variant-e .monitor-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+    .variant-e .tuning { display: grid; gap: 14px; padding: 18px; }
+    .variant-e .tuning-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .variant-e .tuning h2 { margin: 0; font-size: 1rem; line-height: 1.3; font-weight: 600; }
+    .variant-e .tuning-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+    .variant-e .tuning-checks { display: flex; gap: 14px; flex-wrap: wrap; }
+    .variant-e .tuning-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* ---------- Prototype switcher ---------- */
+    .prototype-switcher {
+      position: fixed;
+      z-index: 100;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100vw - 24px);
+      padding: 6px;
+      border: 2px solid #111318;
+      border-radius: 999px;
+      background: #F2F6FA;
+      color: #111318;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .prototype-switcher button {
+      display: inline-grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #111318;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .prototype-switcher button:hover { background: #D8E0EA; }
+    .prototype-switcher .prototype-flag {
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #111318;
+      color: #78E2B0;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .prototype-switcher .variant-name { padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    @media (max-width: 720px) {
+      .variant-b .console-body { grid-template-columns: 1fr; }
+      .variant-b .stage { border-right: 0; border-bottom: 1px solid var(--border); }
+      .variant-e .board-grid { grid-template-columns: 1fr; }
+      .variant-e .presets { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 500px) {
+      body { padding: 16px 12px 94px; }
+      .input, .select { font-size: 16px; }
+      .variant-a .two-columns,
+      .variant-b .inspector-grid,
+      .variant-c .drawer-grid,
+      .variant-e .tuning-grid { grid-template-columns: 1fr; }
+      .variant-c .capsule { border-radius: 20px; flex-wrap: wrap; }
+      .variant-c .capsule-meter { order: 4; flex-basis: 100%; }
+      .prototype-switcher { gap: 2px; }
+      .prototype-switcher .prototype-flag { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    @media print {
+      .prototype-switcher { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-root">
+    <!-- ======== A · Signal Card ======== -->
+    <section class="variant variant-a" data-variant="A" data-status="stopped" data-running="false" hidden aria-labelledby="a-title">
+      <div class="window">
+        <h1 id="a-title" class="sr-only">Setae — Signal Card prototype</h1>
+        <header class="topbar">
+          <div class="brand">
+            <img class="logo" src="../docs/images/setae-logo.png" alt="">
+            <span class="brand-name">Setae</span>
+          </div>
+          <span class="local-badge" title="Processes microphone levels on this device. No recording or network.">Local only</span>
+        </header>
+
+        <section class="meter-card surface-panel" aria-label="Microphone level">
+          <span class="threshold-caption" data-threshold-caption>Threshold 50</span>
+          <div class="meter-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Relative microphone level">
+            <div class="meter-fill"></div>
+            <div class="threshold-mark"></div>
+          </div>
+          <div class="meter-scale"><span>0</span><span>100</span></div>
+          <span class="status-pill" role="status" aria-live="polite" data-status-text>Stopped</span>
+          <p class="notice" role="alert" data-notice></p>
+        </section>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" data-action="toggle-settings" aria-expanded="false" aria-controls="a-settings">Settings</button>
+          <button type="button" class="btn btn-primary" data-action="toggle" aria-label="Start monitoring">
+            <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11l9-5.5-9-5.5Z"/></svg>
+            <svg class="icon-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+            <span data-action-label>Start</span>
+          </button>
+        </div>
+
+        <div id="a-settings" class="reveal settings-panel" data-settings-panel inert>
+          <div class="reveal-inner">
+            <div class="settings-card surface-panel">
+              <div class="field">
+                <label class="field-label" for="a-mic">Input microphone</label>
+                <select id="a-mic" class="select" data-setting="micId" aria-describedby="a-mic-help"></select>
+                <p id="a-mic-help" class="sr-only">Choose the microphone Setae monitors.</p>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="a-threshold">Threshold</label>
+                  <span class="info" aria-hidden="true" title="Level above which the input is considered too loud. Scale from 0 to 100.">i</span>
+                </div>
+                <div class="slider-row">
+                  <input id="a-threshold" class="range" type="range" min="0" max="100" step="1" value="50" data-setting="threshold" aria-describedby="a-threshold-help">
+                  <output class="value-badge" for="a-threshold" data-text="threshold">50</output>
+                </div>
+                <p id="a-threshold-help" class="sr-only">Level above which the input is considered too loud. Scale from 0 to 100.</p>
+              </div>
+
+              <div class="two-columns">
+                <div class="field">
+                  <div class="label-row">
+                    <label class="field-label" for="a-min">Minimum duration</label>
+                    <span class="info" aria-hidden="true" title="How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.">i</span>
+                  </div>
+                  <p id="a-min-help" class="sr-only">How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.</p>
+                  <div class="input-unit">
+                    <input id="a-min" class="input" type="number" inputmode="numeric" min="100" max="3000" step="10" value="250" data-setting="minimumDuration" aria-describedby="a-min-help a-min-error">
+                    <span class="unit" aria-hidden="true">ms</span>
+                  </div>
+                  <p id="a-min-error" class="error-text" data-error-for="minimumDuration" role="alert" hidden></p>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label class="field-label" for="a-cool">Cooldown</label>
+                    <span class="info" aria-hidden="true" title="Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.">i</span>
+                  </div>
+                  <p id="a-cool-help" class="sr-only">Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.</p>
+                  <div class="input-unit">
+                    <input id="a-cool" class="input" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="2" data-setting="cooldown" aria-describedby="a-cool-help a-cool-error">
+                    <span class="unit" aria-hidden="true">s</span>
+                  </div>
+                  <p id="a-cool-error" class="error-text" data-error-for="cooldown" role="alert" hidden></p>
+                </div>
+              </div>
+
+              <div class="checks">
+                <label class="check"><input type="checkbox" data-setting="beepEnabled" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Alert sound</span></label>
+                <label class="check"><input type="checkbox" data-setting="topmost" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Always on top</span></label>
+              </div>
+
+              <div class="settings-footer">
+                <button type="button" class="btn btn-secondary" data-action="restore">Restore defaults</button>
+                <span class="restore-note" data-restore-notice role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== B · Studio Console ======== -->
+    <section class="variant variant-b" data-variant="B" data-status="stopped" data-running="false" hidden aria-labelledby="b-title">
+      <div class="console surface-panel">
+        <h1 id="b-title" class="sr-only">Setae — Studio Console prototype</h1>
+        <header class="console-head">
+          <div class="brand">
+            <img class="logo" src="../docs/images/setae-logo.png" alt="">
+            <span class="brand-name">Setae</span>
+          </div>
+          <span class="local-badge" title="Processes microphone levels on this device. No recording or network.">Local only</span>
+        </header>
+
+        <div class="console-body">
+          <section class="stage" aria-label="Live level">
+            <div class="level-readout">
+              <span class="level-number" data-level-text>0</span>
+              <span class="level-unit">/ 100</span>
+            </div>
+            <div class="vertical-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Relative microphone level">
+              <div class="vertical-fill"></div>
+              <div class="vertical-threshold" title="Threshold"></div>
+            </div>
+            <div class="stage-scale"><span>0</span><span data-text="threshold-value">50</span><span>100</span></div>
+            <span class="status-pill" role="status" aria-live="polite" data-status-text>Stopped</span>
+          </section>
+
+          <section class="inspector" aria-label="Monitoring settings">
+            <div class="field">
+              <label class="field-label" for="b-mic">Input microphone</label>
+              <select id="b-mic" class="select" data-setting="micId" aria-describedby="b-mic-help"></select>
+              <p id="b-mic-help" class="sr-only">Choose the microphone Setae monitors.</p>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="b-threshold">Threshold</label>
+                <span class="info" aria-hidden="true" title="Level above which the input is considered too loud. Scale from 0 to 100.">i</span>
+              </div>
+              <div class="slider-row">
+                <input id="b-threshold" class="range" type="range" min="0" max="100" step="1" value="50" data-setting="threshold" aria-describedby="b-threshold-help">
+                <output class="value-badge" for="b-threshold" data-text="threshold">50</output>
+              </div>
+              <p id="b-threshold-help" class="sr-only">Level above which the input is considered too loud. Scale from 0 to 100.</p>
+            </div>
+
+            <div class="inspector-grid">
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="b-min">Minimum duration</label>
+                  <span class="info" aria-hidden="true" title="How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.">i</span>
+                </div>
+                <p id="b-min-help" class="sr-only">How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.</p>
+                <div class="input-unit">
+                  <input id="b-min" class="input" type="number" inputmode="numeric" min="100" max="3000" step="10" value="250" data-setting="minimumDuration" aria-describedby="b-min-help b-min-error">
+                  <span class="unit" aria-hidden="true">ms</span>
+                </div>
+                <p id="b-min-error" class="error-text" data-error-for="minimumDuration" role="alert" hidden></p>
+              </div>
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="b-cool">Cooldown</label>
+                  <span class="info" aria-hidden="true" title="Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.">i</span>
+                </div>
+                <p id="b-cool-help" class="sr-only">Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.</p>
+                <div class="input-unit">
+                  <input id="b-cool" class="input" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="2" data-setting="cooldown" aria-describedby="b-cool-help b-cool-error">
+                  <span class="unit" aria-hidden="true">s</span>
+                </div>
+                <p id="b-cool-error" class="error-text" data-error-for="cooldown" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="inspector-grid">
+              <label class="check"><input type="checkbox" data-setting="beepEnabled" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Alert sound</span></label>
+              <label class="check"><input type="checkbox" data-setting="topmost" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Always on top</span></label>
+            </div>
+          </section>
+        </div>
+
+        <footer class="console-foot">
+          <div class="transport">
+            <button type="button" class="btn btn-primary" data-action="toggle" aria-label="Start monitoring">
+              <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11l9-5.5-9-5.5Z"/></svg>
+              <svg class="icon-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+              <span data-action-label>Start monitoring</span>
+            </button>
+            <button type="button" class="btn btn-secondary" data-action="restore">Restore defaults</button>
+          </div>
+          <div class="foot-meta">
+            <p class="notice" role="alert" data-notice></p>
+            <span class="restore-note" data-restore-notice role="status" aria-live="polite"></span>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ======== C · Whisper Capsule ======== -->
+    <section class="variant variant-c" data-variant="C" data-status="stopped" data-running="false" hidden aria-labelledby="c-title">
+      <div class="capsule-shell">
+        <h1 id="c-title" class="sr-only">Setae — Whisper Capsule prototype</h1>
+        <div class="capsule">
+          <div class="capsule-brand">
+            <img class="logo" src="../docs/images/setae-logo.png" alt="">
+            <strong>Setae</strong>
+          </div>
+          <div class="capsule-meter">
+            <div class="meter-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Relative microphone level">
+              <div class="meter-fill"></div>
+              <div class="threshold-mark" title="Threshold"></div>
+            </div>
+            <span class="capsule-status" role="status" aria-live="polite" data-status-text>Stopped</span>
+          </div>
+          <div class="capsule-actions">
+            <button type="button" class="icon-button" data-action="toggle-settings" aria-expanded="false" aria-controls="c-settings" aria-label="Settings" title="Settings">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.9 1.5h2.2l.4 1.6c.3.1.6.3.9.5l1.5-.7 1.6 1.6-.7 1.5c.2.3.4.6.5.9l1.6.4v2.2l-1.6.4c-.1.3-.3.6-.5.9l.7 1.5-1.6 1.6-1.5-.7c-.3.2-.6.4-.9.5l-.4 1.6H6.9l-.4-1.6c-.3-.1-.6-.3-.9-.5l-1.5.7-1.6-1.6.7-1.5c-.2-.3-.4-.6-.5-.9L1.1 8.6V6.4l1.6-.4c.1-.3.3-.6.5-.9l-.7-1.5 1.6-1.6 1.5.7c.3-.2.6-.4.9-.5l.4-1.6ZM8 5.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Z"/></svg>
+            </button>
+            <button type="button" class="btn btn-primary" data-action="toggle" aria-label="Start monitoring">
+              <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11l9-5.5-9-5.5Z"/></svg>
+              <svg class="icon-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+              <span data-action-label>Start</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="c-settings" class="drawer reveal" data-settings-panel inert>
+          <div class="reveal-inner">
+            <div class="drawer-card surface-panel">
+              <div class="drawer-top">
+                <div class="field">
+                  <label class="field-label" for="c-mic">Input microphone</label>
+                  <select id="c-mic" class="select" data-setting="micId" aria-describedby="c-mic-help"></select>
+                  <p id="c-mic-help" class="sr-only">Choose the microphone Setae monitors.</p>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label class="field-label" for="c-threshold">Threshold</label>
+                    <span class="info" aria-hidden="true" title="Level above which the input is considered too loud. Scale from 0 to 100.">i</span>
+                  </div>
+                  <div class="slider-row">
+                    <input id="c-threshold" class="range" type="range" min="0" max="100" step="1" value="50" data-setting="threshold" aria-describedby="c-threshold-help">
+                    <output class="value-badge" for="c-threshold" data-text="threshold">50</output>
+                  </div>
+                  <p id="c-threshold-help" class="sr-only">Level above which the input is considered too loud. Scale from 0 to 100.</p>
+                </div>
+              </div>
+
+              <div class="drawer-grid">
+                <div class="field">
+                  <div class="label-row">
+                    <label class="field-label" for="c-min">Minimum duration</label>
+                    <span class="info" aria-hidden="true" title="How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.">i</span>
+                  </div>
+                  <p id="c-min-help" class="sr-only">How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.</p>
+                  <div class="input-unit">
+                    <input id="c-min" class="input" type="number" inputmode="numeric" min="100" max="3000" step="10" value="250" data-setting="minimumDuration" aria-describedby="c-min-help c-min-error">
+                    <span class="unit" aria-hidden="true">ms</span>
+                  </div>
+                  <p id="c-min-error" class="error-text" data-error-for="minimumDuration" role="alert" hidden></p>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label class="field-label" for="c-cool">Cooldown</label>
+                    <span class="info" aria-hidden="true" title="Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.">i</span>
+                  </div>
+                  <p id="c-cool-help" class="sr-only">Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.</p>
+                  <div class="input-unit">
+                    <input id="c-cool" class="input" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="2" data-setting="cooldown" aria-describedby="c-cool-help c-cool-error">
+                    <span class="unit" aria-hidden="true">s</span>
+                  </div>
+                  <p id="c-cool-error" class="error-text" data-error-for="cooldown" role="alert" hidden></p>
+                </div>
+              </div>
+
+              <div class="drawer-checks">
+                <label class="check"><input type="checkbox" data-setting="beepEnabled" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Alert sound</span></label>
+                <label class="check"><input type="checkbox" data-setting="topmost" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Always on top</span></label>
+                <span class="local-line"><span class="local-badge" title="Processes microphone levels on this device. No recording or network.">Local only</span></span>
+              </div>
+
+              <div class="drawer-foot">
+                <button type="button" class="btn btn-secondary" data-action="restore">Restore defaults</button>
+                <span class="restore-note" data-restore-notice role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="notice" role="alert" data-notice></p>
+      </div>
+    </section>
+
+    <!-- ======== D · Calibration Ring ======== -->
+    <section class="variant variant-d" data-variant="D" data-status="stopped" data-running="false" hidden aria-labelledby="d-title">
+      <div class="calibration surface-panel">
+        <h1 id="d-title" class="sr-only">Setae — Calibration Ring prototype</h1>
+        <header class="calibration-head">
+          <div class="brand">
+            <img class="logo" src="../docs/images/setae-logo.png" alt="">
+            <span class="brand-name">Setae</span>
+          </div>
+          <span class="local-badge" title="Processes microphone levels on this device. No recording or network.">Local only</span>
+        </header>
+
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 200 200" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Relative microphone level">
+            <circle class="ring-track" cx="100" cy="100" r="82"></circle>
+            <circle class="ring-progress" cx="100" cy="100" r="82" transform="rotate(-90 100 100)"></circle>
+            <line class="ring-threshold" x1="100" y1="8" x2="100" y2="24"></line>
+            <text class="ring-center ring-number" x="100" y="108" text-anchor="middle" data-level-text>0</text>
+            <text class="ring-center ring-caption" x="100" y="132" text-anchor="middle">level of 100</text>
+          </svg>
+          <span class="status-pill" role="status" aria-live="polite" data-status-text>Stopped</span>
+          <p class="notice" role="alert" data-notice></p>
+        </div>
+
+        <div class="sections">
+          <details open>
+            <summary>Microphone</summary>
+            <div class="details-body">
+              <div class="field">
+                <label class="field-label" for="d-mic">Input microphone</label>
+                <select id="d-mic" class="select" data-setting="micId" aria-describedby="d-mic-help"></select>
+                <p id="d-mic-help" class="sr-only">Choose the microphone Setae monitors.</p>
+              </div>
+            </div>
+          </details>
+
+          <details open>
+            <summary>Alert threshold</summary>
+            <div class="details-body">
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="d-threshold">Threshold</label>
+                  <span class="info" aria-hidden="true" title="Level above which the input is considered too loud. Scale from 0 to 100.">i</span>
+                </div>
+                <div class="slider-row">
+                  <input id="d-threshold" class="range" type="range" min="0" max="100" step="1" value="50" data-setting="threshold" aria-describedby="d-threshold-help">
+                  <output class="value-badge" for="d-threshold" data-text="threshold">50</output>
+                </div>
+                <p id="d-threshold-help" class="sr-only">Level above which the input is considered too loud. Scale from 0 to 100.</p>
+              </div>
+            </div>
+          </details>
+
+          <details open>
+            <summary>Timing and alerts</summary>
+            <div class="details-body">
+              <div style="display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px;">
+                <div class="field">
+                  <div class="label-row">
+                    <label class="field-label" for="d-min">Minimum duration</label>
+                    <span class="info" aria-hidden="true" title="How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.">i</span>
+                  </div>
+                  <p id="d-min-help" class="sr-only">How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.</p>
+                  <div class="input-unit">
+                    <input id="d-min" class="input" type="number" inputmode="numeric" min="100" max="3000" step="10" value="250" data-setting="minimumDuration" aria-describedby="d-min-help d-min-error">
+                    <span class="unit" aria-hidden="true">ms</span>
+                  </div>
+                  <p id="d-min-error" class="error-text" data-error-for="minimumDuration" role="alert" hidden></p>
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label class="field-label" for="d-cool">Cooldown</label>
+                    <span class="info" aria-hidden="true" title="Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.">i</span>
+                  </div>
+                  <p id="d-cool-help" class="sr-only">Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.</p>
+                  <div class="input-unit">
+                    <input id="d-cool" class="input" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="2" data-setting="cooldown" aria-describedby="d-cool-help d-cool-error">
+                    <span class="unit" aria-hidden="true">s</span>
+                  </div>
+                  <p id="d-cool-error" class="error-text" data-error-for="cooldown" role="alert" hidden></p>
+                </div>
+              </div>
+              <div class="checks" style="display:flex; gap:16px; flex-wrap:wrap;">
+                <label class="check"><input type="checkbox" data-setting="beepEnabled" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Alert sound</span></label>
+                <label class="check"><input type="checkbox" data-setting="topmost" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Always on top</span></label>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <footer class="calibration-foot">
+          <button type="button" class="btn btn-primary" data-action="toggle" aria-label="Start monitoring">
+            <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11l9-5.5-9-5.5Z"/></svg>
+            <svg class="icon-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+            <span data-action-label>Start monitoring</span>
+          </button>
+          <button type="button" class="btn btn-secondary" data-action="restore">Restore defaults</button>
+          <span class="restore-note" data-restore-notice role="status" aria-live="polite"></span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ======== E · Preset Board ======== -->
+    <section class="variant variant-e" data-variant="E" data-status="stopped" data-running="false" hidden aria-labelledby="e-title">
+      <div class="board">
+        <h1 id="e-title" class="sr-only">Setae — Preset Board prototype</h1>
+        <header class="board-head">
+          <div class="brand">
+            <img class="logo" src="../docs/images/setae-logo.png" alt="">
+            <span class="brand-name">Setae</span>
+          </div>
+          <span class="local-badge" title="Processes microphone levels on this device. No recording or network.">Local only</span>
+        </header>
+
+        <section aria-label="Threshold presets">
+          <div class="presets">
+            <button type="button" class="preset" data-preset="35" aria-pressed="false">
+              <span class="preset-level">Threshold 35</span>
+              <span class="preset-name">Quiet room</span>
+              <span class="preset-copy">For soft voices and close microphones.</span>
+            </button>
+            <button type="button" class="preset" data-preset="50" aria-pressed="true">
+              <span class="preset-level">Threshold 50</span>
+              <span class="preset-name">Balanced</span>
+              <span class="preset-copy">Everyday calls, games and headset mics.</span>
+            </button>
+            <button type="button" class="preset" data-preset="70" aria-pressed="false">
+              <span class="preset-level">Threshold 70</span>
+              <span class="preset-name">Projecting</span>
+              <span class="preset-copy">For lively rooms where only peaks matter.</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="board-grid">
+          <section class="monitor-card surface-panel" aria-label="Microphone level">
+            <div class="monitor-top">
+              <div class="monitor-meta"><span class="monitor-level" data-level-text>0</span><span>level of 100</span></div>
+              <span class="status-pill" role="status" aria-live="polite" data-status-text>Stopped</span>
+            </div>
+            <div class="meter-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Relative microphone level">
+              <div class="meter-fill"></div>
+              <div class="threshold-mark"></div>
+            </div>
+            <div class="meter-scale"><span>0</span><span data-threshold-caption>Threshold 50</span><span>100</span></div>
+            <p class="notice" role="alert" data-notice></p>
+            <div class="monitor-actions">
+              <button type="button" class="btn btn-primary" data-action="toggle" aria-label="Start monitoring">
+                <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11l9-5.5-9-5.5Z"/></svg>
+                <svg class="icon-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>
+                <span data-action-label>Start monitoring</span>
+              </button>
+              <span class="restore-note" data-restore-notice role="status" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <section class="tuning surface-panel" aria-label="Fine tuning">
+            <div class="tuning-head">
+              <h2>Fine tuning</h2>
+              <button type="button" class="btn btn-ghost" data-action="restore">Restore defaults</button>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="e-mic">Input microphone</label>
+              <select id="e-mic" class="select" data-setting="micId" aria-describedby="e-mic-help"></select>
+              <p id="e-mic-help" class="sr-only">Choose the microphone Setae monitors.</p>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="e-threshold">Custom threshold</label>
+                <span class="info" aria-hidden="true" title="Level above which the input is considered too loud. Scale from 0 to 100.">i</span>
+              </div>
+              <div class="slider-row">
+                <input id="e-threshold" class="range" type="range" min="0" max="100" step="1" value="50" data-setting="threshold" aria-describedby="e-threshold-help">
+                <output class="value-badge" for="e-threshold" data-text="threshold">50</output>
+              </div>
+              <p id="e-threshold-help" class="sr-only">Level above which the input is considered too loud. Scale from 0 to 100.</p>
+            </div>
+
+            <div class="tuning-grid">
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="e-min">Minimum duration</label>
+                  <span class="info" aria-hidden="true" title="How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.">i</span>
+                </div>
+                <p id="e-min-help" class="sr-only">How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.</p>
+                <div class="input-unit">
+                  <input id="e-min" class="input" type="number" inputmode="numeric" min="100" max="3000" step="10" value="250" data-setting="minimumDuration" aria-describedby="e-min-help e-min-error">
+                  <span class="unit" aria-hidden="true">ms</span>
+                </div>
+                <p id="e-min-error" class="error-text" data-error-for="minimumDuration" role="alert" hidden></p>
+              </div>
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="e-cool">Cooldown</label>
+                  <span class="info" aria-hidden="true" title="Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.">i</span>
+                </div>
+                <p id="e-cool-help" class="sr-only">Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.</p>
+                <div class="input-unit">
+                  <input id="e-cool" class="input" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="2" data-setting="cooldown" aria-describedby="e-cool-help e-cool-error">
+                  <span class="unit" aria-hidden="true">s</span>
+                </div>
+                <p id="e-cool-error" class="error-text" data-error-for="cooldown" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="tuning-checks">
+              <label class="check"><input type="checkbox" data-setting="beepEnabled" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Alert sound</span></label>
+              <label class="check"><input type="checkbox" data-setting="topmost" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Always on top</span></label>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="prototype-switcher" aria-label="Prototype variants">
+    <button type="button" data-variant-nav="prev" aria-label="Previous variant">&#8592;</button>
+    <span class="prototype-flag">Prototype</span>
+    <span class="variant-name" data-variant-label aria-live="polite" aria-atomic="true">A · Signal Card</span>
+    <button type="button" data-variant-nav="next" aria-label="Next variant">&#8594;</button>
+  </nav>
+
+  <script>
+    (() => {
+      const variants = [
+        { key: 'A', name: 'Signal Card' },
+        { key: 'B', name: 'Studio Console' },
+        { key: 'C', name: 'Whisper Capsule' },
+        { key: 'D', name: 'Calibration Ring' },
+        { key: 'E', name: 'Preset Board' }
+      ];
+      const microphones = [
+        { id: 'yeti', name: 'Yeti Nano (Yeti Nano)' },
+        { id: 'usb', name: 'USB Conference Mic' },
+        { id: 'array', name: 'Microphone Array (Realtek)' }
+      ];
+      const defaults = {
+        threshold: 50,
+        minimumDuration: 250,
+        cooldown: 2,
+        beepEnabled: true,
+        topmost: true
+      };
+      const state = {
+        variant: 'A',
+        micId: microphones[0].id,
+        ...defaults,
+        running: false,
+        level: 0,
+        aboveMs: 0,
+        status: 'stopped',
+        levelColor: '#26313D'
+      };
+
+      const sections = [...document.querySelectorAll('section[data-variant]')];
+      const sectionFor = (key) => document.querySelector(`section[data-variant="${key}"]`);
+      const activeSection = () => sectionFor(state.variant);
+      const variantLabel = document.querySelector('[data-variant-label]');
+      const formatNumber = (value) => {
+        const rounded = Math.round(value * 100) / 100;
+        return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+      };
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+      function populateMicrophones() {
+        document.querySelectorAll('select[data-setting="micId"]').forEach((select) => {
+          select.innerHTML = '';
+          microphones.forEach((mic) => {
+            const option = document.createElement('option');
+            option.value = mic.id;
+            option.textContent = mic.name;
+            select.append(option);
+          });
+        });
+      }
+
+      function renderThreshold(section) {
+        if (!section) return;
+        section.querySelectorAll('output[data-text="threshold"]').forEach((el) => { el.textContent = String(state.threshold); });
+        section.querySelectorAll('[data-text="threshold-value"]').forEach((el) => { el.textContent = String(state.threshold); });
+        section.querySelectorAll('[data-threshold-caption]').forEach((el) => { el.textContent = `Threshold ${state.threshold}`; });
+        section.querySelectorAll('.preset').forEach((el) => {
+          el.setAttribute('aria-pressed', String(Number(el.dataset.preset) === state.threshold));
+        });
+      }
+
+      function syncSection(section) {
+        if (!section) return;
+        section.querySelectorAll('[data-setting="micId"]').forEach((el) => { el.value = state.micId; });
+        section.querySelectorAll('[data-setting="threshold"]').forEach((el) => {
+          el.value = String(state.threshold);
+          el.style.setProperty('--range-progress', state.threshold);
+        });
+        section.querySelectorAll('[data-setting="minimumDuration"]').forEach((el) => {
+          if (document.activeElement !== el) el.value = String(state.minimumDuration);
+        });
+        section.querySelectorAll('[data-setting="cooldown"]').forEach((el) => {
+          if (document.activeElement !== el) el.value = formatNumber(state.cooldown);
+        });
+        section.querySelectorAll('[data-setting="beepEnabled"]').forEach((el) => { el.checked = state.beepEnabled; });
+        section.querySelectorAll('[data-setting="topmost"]').forEach((el) => { el.checked = state.topmost; });
+        renderThreshold(section);
+      }
+
+      const renderCache = new WeakMap();
+
+      function setStatus(section) {
+        let status = 'stopped';
+        let text = 'Stopped';
+        let color = '#26313D';
+        if (state.running) {
+          if (state.level >= state.threshold) {
+            color = '#FF7E8E';
+            if (state.aboveMs < state.minimumDuration) {
+              status = 'pending';
+              text = 'Above threshold\u2026';
+            } else {
+              status = 'loud';
+              text = 'Too loud';
+            }
+          } else if (state.level >= Math.max(0, state.threshold - 10)) {
+            color = '#F6C76D';
+            status = 'normal';
+            text = 'Monitoring';
+          } else {
+            color = '#78E2B0';
+            status = 'normal';
+            text = 'Monitoring';
+          }
+        }
+        state.status = status;
+        state.levelColor = color;
+        section.dataset.status = status;
+        section.dataset.running = String(state.running);
+        section.style.setProperty('--level', state.level.toFixed(1));
+        section.style.setProperty('--level-color', color);
+        if (section.style.getPropertyValue('--threshold') !== String(state.threshold)) {
+          section.style.setProperty('--threshold', state.threshold);
+        }
+        const cache = renderCache.get(section) || {};
+        const roundedLevel = Math.round(state.level);
+        if (cache.statusText !== text) {
+          section.querySelectorAll('[data-status-text]').forEach((el) => { el.textContent = text; });
+          cache.statusText = text;
+        }
+        if (cache.level !== roundedLevel) {
+          section.querySelectorAll('[data-level-text]').forEach((el) => { el.textContent = String(roundedLevel); });
+          section.querySelectorAll('[role="meter"]').forEach((el) => { el.setAttribute('aria-valuenow', String(roundedLevel)); });
+          cache.level = roundedLevel;
+        }
+        const ringProgress = section.querySelector('.ring-progress');
+        if (ringProgress && cache.ringLevel !== state.level.toFixed(1)) {
+          ringProgress.style.strokeDashoffset = String(515.22 * (1 - state.level / 100));
+          cache.ringLevel = state.level.toFixed(1);
+        }
+        const ringThreshold = section.querySelector('.ring-threshold');
+        if (ringThreshold && cache.ringThreshold !== state.threshold) {
+          ringThreshold.setAttribute('transform', `rotate(${state.threshold * 3.6} 100 100)`);
+          cache.ringThreshold = state.threshold;
+        }
+        if (cache.running !== state.running) {
+          section.querySelectorAll('[data-action="toggle"]').forEach((el) => {
+            el.setAttribute('aria-label', state.running ? 'Stop monitoring' : 'Start monitoring');
+            const label = el.querySelector('[data-action-label]');
+            if (label) label.textContent = state.running ? (label.dataset.long === 'true' ? 'Stop monitoring' : 'Stop') : (label.dataset.long === 'true' ? 'Start monitoring' : 'Start');
+          });
+          cache.running = state.running;
+        }
+        renderCache.set(section, cache);
+      }
+
+      function renderActive() {
+        const section = activeSection();
+        if (!section) return;
+        setStatus(section);
+      }
+
+      let lastTime = performance.now();
+      function tick(now) {
+        const dt = Math.min(50, now - lastTime);
+        lastTime = now;
+        const section = activeSection();
+        if (section && state.running) {
+          const t = now / 1000;
+          const base = 39 + 15 * Math.sin(t * 1.25) + 10 * Math.sin(t * 0.47 + 1.2) + 9 * Math.sin(t * 2.7 + 0.4);
+          const spike = Math.pow(Math.max(0, Math.sin(t * 0.82 + 0.7)), 14) * 34;
+          const target = clamp(base + spike, 0, 100);
+          const rate = target > state.level ? 300 : 100;
+          const maxStep = rate * dt / 1000;
+          state.level += clamp(target - state.level, -maxStep, maxStep);
+          if (state.level >= state.threshold) {
+            state.aboveMs += dt;
+          } else {
+            state.aboveMs = 0;
+          }
+          setStatus(section);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      function updateVariantFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const candidate = (params.get('variant') || 'A').toUpperCase();
+        return variants.some((v) => v.key === candidate) ? candidate : 'A';
+      }
+
+      function selectVariant(key, updateUrl = true) {
+        if (!variants.some((v) => v.key === key)) key = 'A';
+        state.variant = key;
+        sections.forEach((section) => {
+          const active = section.dataset.variant === key;
+          section.hidden = !active;
+          if (active) syncSection(section);
+        });
+        const meta = variants.find((v) => v.key === key);
+        variantLabel.textContent = `${meta.key} \u00B7 ${meta.name}`;
+        document.title = `Setae UI prototype \u2014 ${meta.key} ${meta.name}`;
+        if (updateUrl) {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('variant', key);
+            window.history.replaceState(null, '', url);
+          } catch (_) {
+            /* file:// restrictions are fine; variant state remains in memory */
+          }
+        }
+        renderActive();
+      }
+
+      function cycleVariant(direction) {
+        const index = variants.findIndex((v) => v.key === state.variant);
+        const next = (index + direction + variants.length) % variants.length;
+        selectVariant(variants[next].key);
+      }
+
+      function showFieldError(field, message) {
+        const section = activeSection();
+        if (!section) return;
+        const input = section.querySelector(`[data-setting="${field}"]`);
+        const error = section.querySelector(`[data-error-for="${field}"]`);
+        if (!input || !error) return;
+        input.setAttribute('aria-invalid', 'true');
+        error.textContent = message;
+        error.hidden = false;
+      }
+
+      function clearFieldError(field) {
+        const section = activeSection();
+        if (!section) return;
+        const input = section.querySelector(`[data-setting="${field}"]`);
+        const error = section.querySelector(`[data-error-for="${field}"]`);
+        if (!input || !error) return;
+        input.removeAttribute('aria-invalid');
+        error.textContent = '';
+        error.hidden = true;
+      }
+
+      function parseSettingValue(field, rawValue) {
+        if (field === 'threshold') {
+          const value = Number(rawValue);
+          return Number.isFinite(value) ? clamp(Math.round(value), 0, 100) : state.threshold;
+        }
+        if (field === 'minimumDuration') {
+          const value = Number(rawValue);
+          if (!Number.isFinite(value) || !Number.isInteger(value) || value < 100 || value > 3000) return null;
+          return value;
+        }
+        if (field === 'cooldown') {
+          const value = Number(rawValue);
+          if (!Number.isFinite(value) || value < 0 || value > 30) return null;
+          return Math.round(value * 100) / 100;
+        }
+        return rawValue;
+      }
+
+      function handleSettingChange(target) {
+        const field = target.dataset.setting;
+        const section = activeSection();
+        if (!field || !section) return;
+        if (field === 'micId') {
+          state.micId = target.value;
+          return;
+        }
+        if (target.type === 'checkbox') {
+          state[field] = target.checked;
+          return;
+        }
+        const parsed = parseSettingValue(field, target.value);
+        if (parsed === null) return;
+        state[field] = parsed;
+        if (field === 'threshold') {
+          target.style.setProperty('--range-progress', state.threshold);
+          renderThreshold(section);
+          setStatus(section);
+        }
+        if (field === 'minimumDuration' || field === 'cooldown') {
+          clearFieldError(field);
+          syncSection(section);
+        }
+      }
+
+      document.addEventListener('input', (event) => {
+        const target = event.target.closest('input[data-setting], select[data-setting]');
+        if (!target) return;
+        if (target.dataset.setting === 'threshold') {
+          handleSettingChange(target);
+        } else if (target.type === 'number') {
+          const field = target.dataset.setting;
+          const parsed = parseSettingValue(field, target.value);
+          if (parsed !== null) {
+            state[field] = parsed;
+            clearFieldError(field);
+            const section = activeSection();
+            if (section) {
+              section.querySelectorAll(`[data-setting="${field}"]`).forEach((el) => {
+                if (document.activeElement !== el) el.value = field === 'cooldown' ? formatNumber(state.cooldown) : String(state.minimumDuration);
+              });
+            }
+          }
+        } else {
+          handleSettingChange(target);
+        }
+      });
+
+      document.addEventListener('change', (event) => {
+        const target = event.target.closest('input[data-setting], select[data-setting]');
+        if (!target) return;
+        if (target.dataset.setting === 'micId' || target.type === 'checkbox') {
+          handleSettingChange(target);
+          return;
+        }
+        if (target.type === 'number') {
+          const field = target.dataset.setting;
+          const parsed = parseSettingValue(field, target.value);
+          if (parsed === null) {
+            if (field === 'minimumDuration') {
+              showFieldError(field, 'The minimum duration must be an integer between 100 and 3000 ms.');
+            } else {
+              showFieldError(field, 'Cooldown must be a number between 0 and 30 seconds.');
+            }
+          } else {
+            state[field] = parsed;
+            clearFieldError(field);
+            syncSection(activeSection());
+          }
+        } else {
+          handleSettingChange(target);
+        }
+      });
+
+      let restoreTimer = 0;
+      function showRestoreNotice() {
+        const notice = activeSection()?.querySelector('[data-restore-notice]');
+        if (!notice) return;
+        notice.textContent = 'Defaults restored';
+        notice.classList.add('is-visible');
+        window.clearTimeout(restoreTimer);
+        restoreTimer = window.setTimeout(() => {
+          notice.classList.remove('is-visible');
+        }, 2600);
+      }
+
+      function toggleSettings(button) {
+        const section = activeSection();
+        if (!section) return;
+        const panel = section.querySelector('[data-settings-panel]');
+        if (!panel) return;
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        button.setAttribute('aria-expanded', String(open));
+        panel.classList.toggle('is-open', open);
+        panel.inert = !open;
+      }
+
+      function closeSettingsIfOpen() {
+        const section = activeSection();
+        if (!section) return false;
+        const panel = section.querySelector('[data-settings-panel].is-open');
+        if (!panel) return false;
+        panel.classList.remove('is-open');
+        panel.inert = true;
+        const button = section.querySelector('[data-action="toggle-settings"]');
+        if (button) {
+          button.setAttribute('aria-expanded', 'false');
+          button.focus();
+        }
+        return true;
+      }
+
+      document.addEventListener('click', (event) => {
+        const nav = event.target.closest('[data-variant-nav]');
+        if (nav) {
+          cycleVariant(nav.dataset.variantNav === 'next' ? 1 : -1);
+          return;
+        }
+        const preset = event.target.closest('[data-preset]');
+        if (preset) {
+          state.threshold = Number(preset.dataset.preset);
+          syncSection(activeSection());
+          return;
+        }
+        const actionButton = event.target.closest('[data-action]');
+        if (!actionButton) return;
+        const action = actionButton.dataset.action;
+        if (action === 'toggle') {
+          state.running = !state.running;
+          state.aboveMs = 0;
+          if (!state.running) state.level = 0;
+          const section = activeSection();
+          syncSection(section);
+          setStatus(section);
+        } else if (action === 'toggle-settings') {
+          toggleSettings(actionButton);
+        } else if (action === 'restore') {
+          Object.assign(state, defaults);
+          const section = activeSection();
+          syncSection(section);
+          setStatus(section);
+          showRestoreNotice();
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          if (closeSettingsIfOpen()) event.preventDefault();
+          return;
+        }
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        const target = event.target;
+        if (target instanceof Element) {
+          const interactive = target.closest('input, textarea, select, button, a, summary, [contenteditable="true"]');
+          if (interactive && !target.closest('.prototype-switcher')) return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        cycleVariant(event.key === 'ArrowRight' ? 1 : -1);
+      });
+
+      document.querySelectorAll('[data-action-label]').forEach((label) => {
+        const isLong = label.textContent.trim().toLowerCase().includes('monitoring');
+        label.dataset.long = String(isLong);
+      });
+
+      populateMicrophones();
+      selectVariant(updateVariantFromUrl(), false);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
