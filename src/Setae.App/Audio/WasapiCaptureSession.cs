@@ -4,34 +4,33 @@ using Setae.App.Monitoring;
 
 namespace Setae.App.Audio;
 
-internal sealed class WasapiCaptureSession : IDisposable
+internal sealed class WasapiCaptureSession : ICaptureSession
 {
     private readonly MMDevice _device;
     private readonly WasapiCapture _capture;
     private readonly object _gate = new();
-    private readonly Action<WasapiCaptureSession, float, AlertState> _levelHandler;
-    private readonly Action<WasapiCaptureSession, AlertTriggeredEventArgs> _alertHandler;
-    private readonly Action<WasapiCaptureSession, Exception?> _stoppedHandler;
-    private readonly WaveFormat _waveFormat;
+    private readonly Action<float, AlertState> _levelHandler;
+    private readonly Action _alertHandler;
+    private readonly Action<Exception?> _stoppedHandler;
+    private readonly SampleLevelConverter _levelConverter;
 
     private LevelSmoother _smoother;
     private AlertDetector _detector;
-    private bool _beepEnabled;
     private int _disposed;
 
     public WasapiCaptureSession(
         MMDevice device,
         MonitoringPreferences preferences,
-        Action<WasapiCaptureSession, float, AlertState> levelHandler,
-        Action<WasapiCaptureSession, AlertTriggeredEventArgs> alertHandler,
-        Action<WasapiCaptureSession, Exception?> stoppedHandler)
+        Action<float, AlertState> levelHandler,
+        Action alertHandler,
+        Action<Exception?> stoppedHandler)
     {
-        MonitoringPreferencesValidator.EnsureValid(preferences);
-
         _device = device;
 
         try
         {
+            MonitoringPreferencesValidator.EnsureValid(preferences);
+
             _capture = new WasapiCapture(device, useEventSync: true)
             {
                 ShareMode = AudioClientShareMode.Shared
@@ -45,20 +44,12 @@ internal sealed class WasapiCaptureSession : IDisposable
 
         try
         {
-            _waveFormat = _capture.WaveFormat;
-
-            if (!SampleLevelConverter.IsSupported(_waveFormat))
-            {
-                throw new NotSupportedException(
-                    $"The microphone capture format is not supported: {_waveFormat.Encoding}, {_waveFormat.BitsPerSample} bits.");
-            }
-
+            _levelConverter = new SampleLevelConverter(_capture.WaveFormat);
             _levelHandler = levelHandler;
             _alertHandler = alertHandler;
             _stoppedHandler = stoppedHandler;
             _smoother = new LevelSmoother();
             _detector = new AlertDetector(preferences);
-            _beepEnabled = preferences.BeepEnabled;
 
             _capture.DataAvailable += CaptureOnDataAvailable;
             _capture.RecordingStopped += CaptureOnRecordingStopped;
@@ -82,8 +73,7 @@ internal sealed class WasapiCaptureSession : IDisposable
 
         lock (_gate)
         {
-            _detector = new AlertDetector(preferences);
-            _beepEnabled = preferences.BeepEnabled;
+            _detector.UpdatePreferences(preferences);
         }
     }
 
@@ -106,16 +96,7 @@ internal sealed class WasapiCaptureSession : IDisposable
             // Capture may have stopped because the device disappeared.
         }
 
-        try
-        {
-            _capture.Dispose();
-        }
-        catch
-        {
-            // Continue cleanup by releasing the device.
-        }
-
-        DisposeDeviceQuietly(_device);
+        DisposeCaptureAndDeviceQuietly();
     }
 
     private void CaptureOnDataAvailable(object? sender, WaveInEventArgs args)
@@ -125,40 +106,24 @@ internal sealed class WasapiCaptureSession : IDisposable
             return;
         }
 
-        float relativeLevel;
-
-        try
-        {
-            relativeLevel = SampleLevelConverter.ToRelativeLevel(
-                args.Buffer,
-                args.BytesRecorded,
-                _waveFormat);
-        }
-        catch
-        {
-            // An invalid buffer must not stop monitoring.
-            return;
-        }
-
-        var elapsed = GetBufferDuration(args.BytesRecorded);
+        var relativeLevel = _levelConverter.ToRelativeLevel(args.Buffer.AsSpan(0, args.BytesRecorded));
+        var elapsed = _levelConverter.GetDuration(args.BytesRecorded);
         float smoothedLevel;
         AlertState state;
         bool triggered;
-        bool beepEnabled;
 
         lock (_gate)
         {
             smoothedLevel = _smoother.Update(relativeLevel, elapsed);
             triggered = _detector.Process(smoothedLevel, elapsed);
             state = _detector.State;
-            beepEnabled = _beepEnabled;
         }
 
-        _levelHandler(this, smoothedLevel, state);
+        _levelHandler(smoothedLevel, state);
 
-        if (triggered && beepEnabled)
+        if (triggered)
         {
-            _alertHandler(this, new AlertTriggeredEventArgs(smoothedLevel));
+            _alertHandler();
         }
     }
 
@@ -169,17 +134,7 @@ internal sealed class WasapiCaptureSession : IDisposable
             return;
         }
 
-        _stoppedHandler(this, args.Exception);
-    }
-
-    private TimeSpan GetBufferDuration(int bytesRecorded)
-    {
-        if (_waveFormat.AverageBytesPerSecond <= 0)
-        {
-            return TimeSpan.Zero;
-        }
-
-        return TimeSpan.FromSeconds(bytesRecorded / (double)_waveFormat.AverageBytesPerSecond);
+        _stoppedHandler(args.Exception);
     }
 
     private void DisposeCaptureAndDeviceQuietly()

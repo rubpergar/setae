@@ -30,15 +30,7 @@ public sealed class AudioDeviceService
             using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Multimedia);
             return device.ID;
         }
-        catch (NAudio.MmException)
-        {
-            return null;
-        }
-        catch (COMException)
-        {
-            return null;
-        }
-        catch (InvalidOperationException)
+        catch (Exception exception) when (exception is NAudio.MmException or COMException or InvalidOperationException)
         {
             return null;
         }

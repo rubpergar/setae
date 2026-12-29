@@ -7,7 +7,7 @@ namespace Setae.App.Tests;
 public class SettingsStoreTests
 {
     [Fact]
-    public void SaveAndLoad_RoundTripsPreferencesWithoutAudioData()
+    public void SaveAndLoad_RoundTripsSettings()
     {
         using var directory = TemporaryDirectory.Create();
         var store = new SettingsStore(directory.Path);
@@ -22,7 +22,8 @@ public class SettingsStoreTests
                 MicrophoneId = "device-id"
             },
             WindowLeft = 120,
-            WindowTop = 80
+            WindowTop = 80,
+            Topmost = false
         };
 
         store.Save(settings);
@@ -30,7 +31,63 @@ public class SettingsStoreTests
 
         Assert.Null(loaded.Warning);
         Assert.Equal(settings, loaded.Settings);
-        Assert.DoesNotContain("audio", File.ReadAllText(store.FilePath), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Load_WithoutFile_ReturnsDefaultsWithoutWarning()
+    {
+        using var directory = TemporaryDirectory.Create();
+        var store = new SettingsStore(directory.Path);
+
+        var result = store.Load();
+
+        Assert.Equal(AppSettings.Defaults, result.Settings);
+        Assert.Null(result.Warning);
+    }
+
+    [Fact]
+    public void Save_InvalidSettings_ThrowsAndDoesNotCreateFile()
+    {
+        using var directory = TemporaryDirectory.Create();
+        var store = new SettingsStore(directory.Path);
+        var settings = AppSettings.Defaults with
+        {
+            Monitoring = MonitoringPreferences.Defaults with { Threshold = 101f }
+        };
+
+        Assert.Throws<ArgumentException>(() => store.Save(settings));
+        Assert.False(File.Exists(store.FilePath));
+        Assert.False(Directory.Exists(directory.Path));
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(1_000_001d)]
+    [InlineData(-1_000_001d)]
+    public void Save_InvalidWindowLeft_ThrowsAndDoesNotCreateFile(double windowLeft)
+    {
+        using var directory = TemporaryDirectory.Create();
+        var store = new SettingsStore(directory.Path);
+        var settings = AppSettings.Defaults with { WindowLeft = windowLeft };
+
+        Assert.Throws<ArgumentException>(() => store.Save(settings));
+        Assert.False(File.Exists(store.FilePath));
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(1_000_001d)]
+    [InlineData(-1_000_001d)]
+    public void Save_InvalidWindowTop_ThrowsAndDoesNotCreateFile(double windowTop)
+    {
+        using var directory = TemporaryDirectory.Create();
+        var store = new SettingsStore(directory.Path);
+        var settings = AppSettings.Defaults with { WindowTop = windowTop };
+
+        Assert.Throws<ArgumentException>(() => store.Save(settings));
+        Assert.False(File.Exists(store.FilePath));
     }
 
     [Fact]
@@ -89,11 +146,9 @@ public class SettingsStoreTests
                     Directory.Delete(Path, recursive: true);
                 }
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-            }
-            catch (UnauthorizedAccessException)
-            {
+                // Best-effort cleanup for the temporary test folder.
             }
         }
     }

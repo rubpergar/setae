@@ -20,9 +20,12 @@ public class AudioLevelTests
     }
 
     [Fact]
-    public void RmsToDbfs_SilenceIsBelowTheVisibleRange()
+    public void RmsToDbfs_SilenceIsFiniteAndBelowTheVisibleRange()
     {
-        Assert.True(AudioLevel.RmsToDbfs(0f) < AudioLevel.MinimumDbfs);
+        var dbfs = AudioLevel.RmsToDbfs(0f);
+
+        Assert.True(float.IsFinite(dbfs));
+        Assert.True(dbfs < AudioLevel.MinimumDbfs);
     }
 
     [Fact]

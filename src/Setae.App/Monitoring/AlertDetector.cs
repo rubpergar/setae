@@ -10,25 +10,17 @@ public enum AlertState
     Cooldown
 }
 
-public sealed class AlertTriggeredEventArgs : EventArgs
-{
-    public AlertTriggeredEventArgs(float relativeLevel)
-    {
-        RelativeLevel = relativeLevel;
-    }
-
-    public float RelativeLevel { get; }
-}
-
 /// <summary>
 /// Detects sustained levels above the threshold without repeating an event until rearmed.
 /// </summary>
 public sealed class AlertDetector
 {
-    private readonly float _threshold;
-    private readonly TimeSpan _minimumAlertDuration;
-    private readonly TimeSpan _cooldown;
-    private readonly float _rearmThreshold;
+    public const float RearmMargin = 3f;
+
+    private float _threshold;
+    private TimeSpan _minimumAlertDuration;
+    private TimeSpan _cooldown;
+    private float _rearmThreshold;
 
     private TimeSpan _pendingDuration;
     private TimeSpan _cooldownRemaining;
@@ -41,17 +33,33 @@ public sealed class AlertDetector
         _threshold = preferences.Threshold;
         _minimumAlertDuration = preferences.MinimumAlertDuration;
         _cooldown = preferences.Cooldown;
-        _rearmThreshold = MathF.Max(AudioLevel.MinimumRelativeLevel, _threshold - 3f);
+        _rearmThreshold = MathF.Max(AudioLevel.MinimumRelativeLevel, _threshold - RearmMargin);
     }
 
     public AlertState State { get; private set; } = AlertState.Normal;
+
+    public void UpdatePreferences(MonitoringPreferences preferences)
+    {
+        MonitoringPreferencesValidator.EnsureValid(preferences);
+
+        _threshold = preferences.Threshold;
+        _minimumAlertDuration = preferences.MinimumAlertDuration;
+        _cooldown = preferences.Cooldown;
+        _rearmThreshold = MathF.Max(AudioLevel.MinimumRelativeLevel, _threshold - RearmMargin);
+
+        if (_cooldownRemaining > _cooldown)
+        {
+            _cooldownRemaining = _cooldown;
+        }
+    }
 
     /// <summary>
     /// Processes one smoothed level and returns true exactly when it triggers an event.
     /// </summary>
     public bool Process(float relativeLevel, TimeSpan elapsed)
     {
-        ValidateInput(relativeLevel, elapsed);
+        MonitoringInputValidator.ValidateLevel(relativeLevel, nameof(relativeLevel));
+        MonitoringInputValidator.ValidateElapsed(elapsed, nameof(elapsed));
 
         if (_requiresRearm && relativeLevel <= _rearmThreshold)
         {
@@ -105,20 +113,5 @@ public sealed class AlertDetector
         State = _cooldown > TimeSpan.Zero ? AlertState.Cooldown : AlertState.Alerted;
 
         return true;
-    }
-
-    private static void ValidateInput(float relativeLevel, TimeSpan elapsed)
-    {
-        if (!float.IsFinite(relativeLevel)
-            || relativeLevel < AudioLevel.MinimumRelativeLevel
-            || relativeLevel > AudioLevel.MaximumRelativeLevel)
-        {
-            throw new ArgumentOutOfRangeException(nameof(relativeLevel), "The relative level must be between 0 and 100.");
-        }
-
-        if (elapsed < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(elapsed));
-        }
     }
 }

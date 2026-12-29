@@ -3,51 +3,70 @@ using NAudio.Wave;
 
 namespace Setae.App.Audio;
 
-internal static class SampleLevelConverter
+internal sealed class SampleLevelConverter
 {
     private static readonly Guid PcmSubFormat = new("00000001-0000-0010-8000-00AA00389B71");
     private static readonly Guid IeeeFloatSubFormat = new("00000003-0000-0010-8000-00AA00389B71");
 
-    /// <summary>
-    /// Determines whether shared-mode WASAPI emits a common microphone format:
-    /// 32-bit IEEE float or 16-bit PCM.
-    /// </summary>
+    private readonly int _bytesPerSample;
+    private readonly bool _isFloat32;
+    private readonly double _bytesPerSecond;
+
+    public SampleLevelConverter(WaveFormat format)
+    {
+        ArgumentNullException.ThrowIfNull(format);
+
+        var isFloat32 = IsFloat32(format);
+        var isPcm16 = IsPcm16(format);
+
+        if ((!isFloat32 && !isPcm16) || format.AverageBytesPerSecond <= 0 || format.BlockAlign <= 0)
+        {
+            throw new NotSupportedException(
+                $"The capture format is not supported: {format.Encoding}, {format.BitsPerSample} bits.");
+        }
+
+        _bytesPerSample = format.BitsPerSample / 8;
+        _isFloat32 = isFloat32;
+        _bytesPerSecond = format.AverageBytesPerSecond;
+    }
+
     public static bool IsSupported(WaveFormat format)
     {
-        var isFloat32 = (format.Encoding == WaveFormatEncoding.IeeeFloat
-                         || format is WaveFormatExtensible floatExtensible
-                         && floatExtensible.SubFormat == IeeeFloatSubFormat)
-                        && format.BitsPerSample == 32;
-        var isPcm16 = (format.Encoding == WaveFormatEncoding.Pcm
-                       || format is WaveFormatExtensible pcmExtensible
-                       && pcmExtensible.SubFormat == PcmSubFormat)
-                      && format.BitsPerSample == 16;
+        return IsFloat32(format) || IsPcm16(format);
+    }
 
-        return isFloat32 || isPcm16;
+    private static bool IsFloat32(WaveFormat format)
+    {
+        return (format.Encoding == WaveFormatEncoding.IeeeFloat
+                || format is WaveFormatExtensible floatExtensible
+                && floatExtensible.SubFormat == IeeeFloatSubFormat)
+            && format.BitsPerSample == 32;
+    }
+
+    private static bool IsPcm16(WaveFormat format)
+    {
+        return (format.Encoding == WaveFormatEncoding.Pcm
+                || format is WaveFormatExtensible pcmExtensible
+                && pcmExtensible.SubFormat == PcmSubFormat)
+            && format.BitsPerSample == 16;
     }
 
     /// <summary>
     /// Calculates the buffer's relative level (0..100) using RMS across all samples and channels.
     /// The samples are not retained or copied after calculation.
     /// </summary>
-    public static float ToRelativeLevel(ReadOnlySpan<byte> audioBytes, int bytesRecorded, WaveFormat format)
+    public float ToRelativeLevel(ReadOnlySpan<byte> audioBytes)
     {
-        if (bytesRecorded <= 0 || bytesRecorded > audioBytes.Length)
+        var sampleCount = audioBytes.Length / _bytesPerSample;
+
+        if (sampleCount == 0)
         {
             return 0f;
         }
 
-        if (!IsSupported(format))
-        {
-            throw new NotSupportedException(
-                $"The capture format is not supported: {format.Encoding}, {format.BitsPerSample} bits.");
-        }
-
-        var bytesPerSample = format.BitsPerSample / 8;
-        var sampleCount = bytesRecorded / bytesPerSample;
         var sumOfSquares = 0d;
 
-        if (format.BitsPerSample == 32)
+        if (_isFloat32)
         {
             for (var index = 0; index < sampleCount; index++)
             {
@@ -68,5 +87,10 @@ internal static class SampleLevelConverter
 
         var rms = (float)Math.Sqrt(sumOfSquares / sampleCount);
         return AudioLevel.DbfsToRelative(AudioLevel.RmsToDbfs(rms));
+    }
+
+    public TimeSpan GetDuration(int byteCount)
+    {
+        return TimeSpan.FromSeconds(byteCount / _bytesPerSecond);
     }
 }

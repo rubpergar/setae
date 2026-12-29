@@ -1,7 +1,6 @@
+using System.IO;
 using System.Text;
 using System.Text.Json;
-using System.IO;
-using Setae.App.Monitoring;
 
 namespace Setae.App.Infrastructure;
 
@@ -33,7 +32,7 @@ public sealed class SettingsStore
         FilePath = Path.Combine(_directoryPath, "settings.json");
     }
 
-    public string FilePath { get; }
+    internal string FilePath { get; }
 
     public SettingsLoadResult Load()
     {
@@ -56,6 +55,10 @@ public sealed class SettingsStore
 
             return new SettingsLoadResult(settings!, null);
         }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return new SettingsLoadResult(AppSettings.Defaults, null);
+        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
             return new SettingsLoadResult(
@@ -68,7 +71,6 @@ public sealed class SettingsStore
     {
         ArgumentNullException.ThrowIfNull(settings);
         AppSettingsValidator.EnsureValid(settings);
-        MonitoringPreferencesValidator.EnsureValid(settings.Monitoring);
 
         Directory.CreateDirectory(_directoryPath);
         var json = JsonSerializer.Serialize(settings, SerializerOptions);
@@ -88,13 +90,9 @@ public sealed class SettingsStore
                     File.Delete(temporaryPath);
                 }
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                // The original save error is more useful to the caller.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // The original save error is more useful to the caller.
+                // Ignore cleanup failures; the original save error is more useful to the caller.
             }
         }
     }

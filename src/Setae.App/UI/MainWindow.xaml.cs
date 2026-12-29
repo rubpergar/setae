@@ -1,9 +1,11 @@
 using System.ComponentModel;
-using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Setae.App.Audio;
 using Setae.App.Infrastructure;
@@ -15,12 +17,15 @@ namespace Setae.App.UI;
 public partial class MainWindow : Window
 {
     private const double UiRefreshMilliseconds = 34;
+    private const string MinimumDurationHelp = "How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.";
+    private const string CooldownHelp = "Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.";
 
     private readonly SettingsStore _settingsStore;
     private readonly AudioDeviceService _deviceService;
     private readonly AudioMonitor _monitor;
     private readonly BeepPlayer _beepPlayer;
     private readonly DispatcherTimer _uiTimer;
+    private readonly DispatcherTimer _restoreNoticeTimer;
 
     private readonly MediaBrush _normalFillBrush;
     private readonly MediaBrush _warningFillBrush;
@@ -30,14 +35,16 @@ public partial class MainWindow : Window
     private readonly MediaBrush _mutedBrush;
 
     private AppSettings _settings;
-    private MonitoringPreferences _runtimeMonitoring;
     private string? _deviceNotice;
     private string? _settingsNotice;
     private bool _loadingUi;
-    private bool _settingsExpanded;
     private bool _exitRequested;
     private bool _disposed;
-    private DispatcherTimer? _restoreNoticeTimer;
+    private bool _syncingSettingsButton;
+    private (string Label, string AccessibleName)? _pendingMonitorAction;
+    private int _lastMeterPercent = -1;
+    private string? _lastMeterDescription;
+    private int _monitorOperationVersion;
 
     public MainWindow(
         SettingsStore settingsStore,
@@ -50,7 +57,6 @@ public partial class MainWindow : Window
         _settingsStore = settingsStore;
         _deviceService = deviceService;
         _settings = settings;
-        _runtimeMonitoring = settings.Monitoring;
         _settingsNotice = settingsWarning;
 
         _monitor = new AudioMonitor(deviceService);
@@ -70,10 +76,58 @@ public partial class MainWindow : Window
         };
         _uiTimer.Tick += UiTimer_OnTick;
 
+        _restoreNoticeTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(3)
+        };
+        _restoreNoticeTimer.Tick += RestoreNoticeTimer_OnTick;
+
+        ConfigureControls();
+        ThresholdSlider.ValueChanged += ThresholdSlider_OnValueChanged;
+
         Topmost = settings.Topmost;
         ApplySavedWindowLayout(settings);
+        MaxHeight = Math.Max(320, SystemParameters.WorkArea.Height - 24);
+        SourceInitialized += Window_OnSourceInitialized;
         Loaded += Window_OnLoaded;
         SizeChanged += Window_OnSizeChanged;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    private void Window_OnSourceInitialized(object? sender, EventArgs e)
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var dark = 1;
+        _ = DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
+        _ = DwmSetWindowAttribute(handle, 19, ref dark, sizeof(int));
+
+        var caption = ToColorRef(GetResourceColor("CanvasBrush"));
+        _ = DwmSetWindowAttribute(handle, 35, ref caption, sizeof(int));
+
+        var text = ToColorRef(GetResourceColor("TextBrush"));
+        _ = DwmSetWindowAttribute(handle, 36, ref text, sizeof(int));
+
+        var border = ToColorRef(GetResourceColor("PanelBorderBrush"));
+        _ = DwmSetWindowAttribute(handle, 34, ref border, sizeof(int));
+    }
+
+    private Color GetResourceColor(string key)
+    {
+        return FindResource(key) is SolidColorBrush brush
+            ? brush.Color
+            : Colors.Transparent;
+    }
+
+    private static int ToColorRef(Color color)
+    {
+        return color.R | color.G << 8 | color.B << 16;
     }
 
     public void DisposeForApplicationExit()
@@ -83,12 +137,41 @@ public partial class MainWindow : Window
             return;
         }
 
-        _exitRequested = true;
-        PersistSettings();
+        if (!_exitRequested)
+        {
+            _exitRequested = true;
+            PersistSettings();
+        }
+
         _uiTimer.Stop();
+        _restoreNoticeTimer.Stop();
+        RestoreNoticeText.BeginAnimation(OpacityProperty, null);
+        SettingsPanel.BeginAnimation(MaxHeightProperty, null);
+        SettingsPanel.BeginAnimation(OpacityProperty, null);
+        SettingsPanelTranslate.BeginAnimation(TranslateTransform.YProperty, null);
         Task.Run(() => _monitor.Dispose()).GetAwaiter().GetResult();
         _beepPlayer.Dispose();
         _disposed = true;
+    }
+
+    private void ConfigureControls()
+    {
+        var minimumThreshold = MonitoringPreferencesValidator.MinimumThreshold;
+        var maximumThreshold = MonitoringPreferencesValidator.MaximumThreshold;
+        var threshold = MonitoringPreferencesFormat.NormalizeThreshold(_settings.Monitoring.Threshold);
+        var thresholdHelp =
+            $"Level above which the input is considered too loud. Scale from {MonitoringPreferencesFormat.FormatThreshold(minimumThreshold)} to {MonitoringPreferencesFormat.FormatThreshold(maximumThreshold)}.";
+
+        ThresholdSlider.Minimum = minimumThreshold;
+        ThresholdSlider.Maximum = maximumThreshold;
+        ThresholdSlider.Value = threshold;
+        ThresholdValueText.Text = MonitoringPreferencesFormat.FormatThreshold(threshold);
+        ThresholdInfo.ToolTip = thresholdHelp;
+        MinimumDurationInfo.ToolTip = MinimumDurationHelp;
+        CooldownInfo.ToolTip = CooldownHelp;
+        AutomationProperties.SetHelpText(ThresholdSlider, thresholdHelp);
+        AutomationProperties.SetHelpText(HysteresisTextBox, MinimumDurationHelp);
+        AutomationProperties.SetHelpText(CooldownTextBox, CooldownHelp);
     }
 
     private void Window_OnLoaded(object sender, RoutedEventArgs e)
@@ -96,11 +179,70 @@ public partial class MainWindow : Window
         LoadPreferencesIntoUi();
         RefreshDevices();
         UpdateUi();
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(UpdateUi));
+        AnimateContentIn();
+    }
+
+    private void AnimateContentIn()
+    {
+        if (UiMotion.IsReducedMotion)
+        {
+            ContentRoot.BeginAnimation(OpacityProperty, null);
+            ContentRoot.Opacity = 1;
+            ContentTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            ContentTranslate.Y = 0;
+            return;
+        }
+
+        ContentRoot.Opacity = 1;
+        ContentTranslate.Y = 0;
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        ContentRoot.BeginAnimation(
+            OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+        ContentTranslate.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(4, 0, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
     }
 
     private void Window_OnSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        KeepWindowWithinWorkArea();
         UpdateUi();
+    }
+
+    private void KeepWindowWithinWorkArea()
+    {
+        if (!IsLoaded)
+        {
+            return;
+        }
+
+        var workArea = SystemParameters.WorkArea;
+        MaxHeight = Math.Max(320, workArea.Height - 24);
+        var windowRight = Left + ActualWidth;
+        var windowBottom = Top + ActualHeight;
+
+        if (windowRight <= workArea.Left
+            || Left >= workArea.Right
+            || windowBottom <= workArea.Top
+            || Top >= workArea.Bottom)
+        {
+            return;
+        }
+
+        if (windowBottom > workArea.Bottom)
+        {
+            Top = Math.Max(workArea.Top, workArea.Bottom - ActualHeight);
+        }
+
+        if (windowRight > workArea.Right)
+        {
+            Left = Math.Max(workArea.Left, workArea.Right - ActualWidth);
+        }
     }
 
     private void UiTimer_OnTick(object? sender, EventArgs e)
@@ -108,119 +250,330 @@ public partial class MainWindow : Window
         UpdateUi();
     }
 
-    private void SettingsButton_OnClick(object sender, RoutedEventArgs e)
+    private void RestoreNoticeTimer_OnTick(object? sender, EventArgs e)
     {
-        _settingsExpanded = !_settingsExpanded;
-        SettingsPanel.Visibility = _settingsExpanded ? Visibility.Visible : Visibility.Collapsed;
+        _restoreNoticeTimer.Stop();
 
-        if (!_settingsExpanded)
+        if (UiMotion.IsReducedMotion)
+        {
+            RestoreNoticeText.BeginAnimation(OpacityProperty, null);
+            RestoreNoticeText.Opacity = 0;
+            RestoreNoticeText.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var fadeOut = new DoubleAnimation(
+            RestoreNoticeText.Opacity,
+            0,
+            TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+        };
+        fadeOut.Completed += (_, _) =>
+        {
+            if (!_restoreNoticeTimer.IsEnabled)
+            {
+                RestoreNoticeText.BeginAnimation(OpacityProperty, null);
+                RestoreNoticeText.Opacity = 0;
+                RestoreNoticeText.Visibility = Visibility.Collapsed;
+            }
+        };
+        RestoreNoticeText.BeginAnimation(OpacityProperty, fadeOut);
+    }
+
+    private void SettingsButton_OnChecked(object sender, RoutedEventArgs e)
+    {
+        if (!_syncingSettingsButton)
+        {
+            SetSettingsExpanded(true);
+        }
+    }
+
+    private void SettingsButton_OnUnchecked(object sender, RoutedEventArgs e)
+    {
+        if (!_syncingSettingsButton)
+        {
+            SetSettingsExpanded(false);
+        }
+    }
+
+    private void Window_OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape
+            && SettingsButton.IsChecked == true
+            && !MicrophoneComboBox.IsDropDownOpen)
+        {
+            SetSettingsExpanded(false);
+            SettingsButton.Focus();
+            e.Handled = true;
+        }
+    }
+
+    private void SetSettingsExpanded(bool expand)
+    {
+        if (SettingsButton.IsChecked != expand)
+        {
+            _syncingSettingsButton = true;
+            SettingsButton.IsChecked = expand;
+            _syncingSettingsButton = false;
+        }
+
+        if (expand)
+        {
+            if (!_monitor.Snapshot.IsRunning)
+            {
+                RefreshDevices();
+            }
+
+            ShowSettingsPanel();
+        }
+        else
         {
             PersistSettings();
+            ApplyPreferencesToControls(_settings.Monitoring);
+            HideSettingsPanel();
         }
 
         UpdateUi();
     }
 
-    private void MicrophoneComboBox_OnSelectionChanged(object sender, RoutedEventArgs e)
+    private void ShowSettingsPanel()
     {
-        if (!_loadingUi && IsLoaded)
+        var wasVisible = SettingsPanel.Visibility == Visibility.Visible;
+        var startHeight = wasVisible ? SettingsPanel.ActualHeight : 0;
+        var startOpacity = wasVisible ? SettingsPanel.Opacity : 0;
+        var startOffset = wasVisible ? SettingsPanelTranslate.Y : -6;
+
+        SettingsPanel.BeginAnimation(MaxHeightProperty, null);
+        SettingsPanel.BeginAnimation(OpacityProperty, null);
+        SettingsPanelTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+        SettingsPanel.Visibility = Visibility.Visible;
+        SettingsPanel.IsEnabled = _pendingMonitorAction is null;
+
+        if (UiMotion.IsReducedMotion)
         {
-            ApplySettingsFromUi();
+            SettingsPanel.MaxHeight = double.PositiveInfinity;
+            SettingsPanel.Opacity = 1;
+            SettingsPanelTranslate.Y = 0;
+            return;
         }
+
+        SettingsPanel.MaxHeight = startHeight;
+        SettingsPanel.Opacity = startOpacity;
+        SettingsPanelTranslate.Y = startOffset;
+
+        var targetHeight = MeasureSettingsPanelHeight();
+        if (targetHeight <= 0)
+        {
+            SettingsPanel.MaxHeight = double.PositiveInfinity;
+            SettingsPanel.Opacity = 1;
+            SettingsPanelTranslate.Y = 0;
+            return;
+        }
+
+        var heightAnimation = new DoubleAnimation(
+            startHeight,
+            targetHeight,
+            TimeSpan.FromMilliseconds(230))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        heightAnimation.Completed += (_, _) =>
+        {
+            if (SettingsButton.IsChecked == true)
+            {
+                SettingsPanel.BeginAnimation(MaxHeightProperty, null);
+                SettingsPanel.MaxHeight = double.PositiveInfinity;
+            }
+        };
+        SettingsPanel.BeginAnimation(MaxHeightProperty, heightAnimation);
+        SettingsPanel.BeginAnimation(
+            OpacityProperty,
+            new DoubleAnimation(startOpacity, 1, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+        SettingsPanelTranslate.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(startOffset, 0, TimeSpan.FromMilliseconds(230))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    private void HideSettingsPanel()
+    {
+        if (SettingsPanel.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        var startHeight = SettingsPanel.ActualHeight;
+        var startOpacity = SettingsPanel.Opacity;
+        var startOffset = SettingsPanelTranslate.Y;
+
+        SettingsPanel.BeginAnimation(MaxHeightProperty, null);
+        SettingsPanel.BeginAnimation(OpacityProperty, null);
+        SettingsPanelTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+
+        if (UiMotion.IsReducedMotion)
+        {
+            SettingsPanel.Visibility = Visibility.Collapsed;
+            SettingsPanel.MaxHeight = 0;
+            SettingsPanel.Opacity = 0;
+            SettingsPanelTranslate.Y = -6;
+            return;
+        }
+
+        SettingsPanel.MaxHeight = startHeight;
+        SettingsPanel.Opacity = startOpacity;
+        SettingsPanelTranslate.Y = startOffset;
+
+        var heightAnimation = new DoubleAnimation(
+            startHeight,
+            0,
+            TimeSpan.FromMilliseconds(170))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        heightAnimation.Completed += (_, _) =>
+        {
+            if (SettingsButton.IsChecked != true)
+            {
+                SettingsPanel.BeginAnimation(MaxHeightProperty, null);
+                SettingsPanel.BeginAnimation(OpacityProperty, null);
+                SettingsPanelTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                SettingsPanel.Visibility = Visibility.Collapsed;
+                SettingsPanel.MaxHeight = 0;
+                SettingsPanel.Opacity = 0;
+                SettingsPanelTranslate.Y = -6;
+            }
+        };
+        SettingsPanel.BeginAnimation(MaxHeightProperty, heightAnimation);
+        SettingsPanel.BeginAnimation(
+            OpacityProperty,
+            new DoubleAnimation(startOpacity, 0, TimeSpan.FromMilliseconds(140))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+            });
+        SettingsPanelTranslate.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(startOffset, -4, TimeSpan.FromMilliseconds(170))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+    }
+
+    private double MeasureSettingsPanelHeight()
+    {
+        if (SettingsPanel.Child is not FrameworkElement content)
+        {
+            return 0;
+        }
+
+        var availableWidth = ContentRoot.ActualWidth > 0
+            ? ContentRoot.ActualWidth
+            : Math.Max(1, Width - 40);
+        content.Measure(new Size(availableWidth, double.PositiveInfinity));
+        return content.DesiredSize.Height;
+    }
+
+    private void MicrophoneComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        ApplySettingsIfReady();
     }
 
     private void ThresholdSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (ThresholdValueText is not null)
-        {
-            ThresholdValueText.Text = $"{ThresholdSlider.Value:0}";
-        }
-
-        if (!_loadingUi && IsLoaded)
-        {
-            ApplySettingsFromUi();
-        }
+        ThresholdValueText.Text = MonitoringPreferencesFormat.FormatThreshold((float)ThresholdSlider.Value);
+        ApplySettingsIfReady();
     }
 
     private void HysteresisTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
     {
-        if (!_loadingUi && IsLoaded)
-        {
-            ApplySettingsFromUi();
-        }
+        ApplySettingsIfReady();
     }
 
     private void HysteresisTextBox_OnLostFocus(object sender, RoutedEventArgs e)
     {
-        if (TryParseMilliseconds(HysteresisTextBox.Text, out var milliseconds))
-        {
-            HysteresisTextBox.Text = milliseconds.ToString(CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            HysteresisTextBox.Text = ((int)_runtimeMonitoring.MinimumAlertDuration.TotalMilliseconds)
-                .ToString(CultureInfo.InvariantCulture);
-            SetNotice("The minimum duration must be an integer between 100 and 3000 ms.", isError: true);
-        }
+        CommitMinimumDurationField();
     }
 
-    private void HysteresisTextBox_OnKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    private void CommitMinimumDurationField()
     {
-        if (e.Key == Key.Enter)
+        if (MonitoringPreferencesFormat.TryParseMinimumDuration(HysteresisTextBox.Text, out var duration))
         {
-            Keyboard.ClearFocus();
+            HysteresisTextBox.Text = MonitoringPreferencesFormat.FormatMinimumDuration(duration);
+            ClearFieldErrorIfVisible(HysteresisErrorText, HysteresisTextBox, MinimumDurationHelp);
+            return;
         }
+
+        ShowFieldError(
+            HysteresisErrorText,
+            HysteresisTextBox,
+            MonitoringPreferencesFormat.MinimumDurationErrorMessage);
     }
 
     private void CooldownTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
     {
-        if (!_loadingUi && IsLoaded)
-        {
-            ApplySettingsFromUi();
-        }
+        ApplySettingsIfReady();
     }
 
     private void CooldownTextBox_OnLostFocus(object sender, RoutedEventArgs e)
     {
-        if (TryParseCooldownSeconds(CooldownTextBox.Text, out var seconds))
-        {
-            CooldownTextBox.Text = seconds.ToString("0.##", CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            CooldownTextBox.Text = _runtimeMonitoring.Cooldown.TotalSeconds
-                .ToString("0.##", CultureInfo.InvariantCulture);
-            SetNotice("Cooldown must be a number between 0 and 30 seconds.", isError: true);
-        }
+        CommitCooldownField();
     }
 
-    private void CooldownTextBox_OnKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    private void CommitCooldownField()
     {
-        if (e.Key == Key.Enter)
+        if (MonitoringPreferencesFormat.TryParseCooldown(CooldownTextBox.Text, out var cooldown))
         {
-            Keyboard.ClearFocus();
+            CooldownTextBox.Text = MonitoringPreferencesFormat.FormatCooldown(cooldown);
+            ClearFieldErrorIfVisible(CooldownErrorText, CooldownTextBox, CooldownHelp);
+            return;
         }
+
+        ShowFieldError(
+            CooldownErrorText,
+            CooldownTextBox,
+            MonitoringPreferencesFormat.CooldownErrorMessage);
+    }
+
+    private void SettingsTextBox_OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(sender, HysteresisTextBox))
+        {
+            CommitMinimumDurationField();
+        }
+        else if (ReferenceEquals(sender, CooldownTextBox))
+        {
+            CommitCooldownField();
+        }
+
+        e.Handled = true;
     }
 
     private void BeepCheckBox_OnToggled(object sender, RoutedEventArgs e)
     {
-        if (!_loadingUi && IsLoaded)
-        {
-            ApplySettingsFromUi();
-        }
+        ApplySettingsIfReady();
     }
 
     private void TopmostCheckBox_OnToggled(object sender, RoutedEventArgs e)
     {
-        if (!_loadingUi && IsLoaded)
-        {
-            ApplySettingsFromUi();
-        }
+        ApplySettingsIfReady();
     }
 
     private void RestoreDefaultsButton_OnClick(object sender, RoutedEventArgs e)
     {
         ApplyPreferencesToControls(MonitoringPreferences.Defaults);
+        _loadingUi = true;
+        TopmostCheckBox.IsChecked = AppSettings.Defaults.Topmost;
+        _loadingUi = false;
         ApplySettingsFromUi();
         ShowRestoreNotice();
     }
@@ -228,20 +581,35 @@ public partial class MainWindow : Window
     private void ShowRestoreNotice()
     {
         RestoreNoticeText.Visibility = Visibility.Visible;
+        RestoreNoticeText.Announce();
+        RestoreNoticeText.BeginAnimation(OpacityProperty, null);
+        RestoreNoticeText.Opacity = 1;
 
-        _restoreNoticeTimer?.Stop();
-        _restoreNoticeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        _restoreNoticeTimer.Tick += (_, _) =>
+        if (!UiMotion.IsReducedMotion)
         {
-            _restoreNoticeTimer?.Stop();
-            RestoreNoticeText.Visibility = Visibility.Collapsed;
-        };
+            RestoreNoticeText.BeginAnimation(
+                OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150))
+                {
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                });
+        }
+
+        _restoreNoticeTimer.Stop();
         _restoreNoticeTimer.Start();
+    }
+
+    private void ApplySettingsIfReady()
+    {
+        if (!_loadingUi && IsLoaded)
+        {
+            ApplySettingsFromUi();
+        }
     }
 
     private void LoadPreferencesIntoUi()
     {
-        ApplyPreferencesToControls(_runtimeMonitoring);
+        ApplyPreferencesToControls(_settings.Monitoring);
 
         _loadingUi = true;
         TopmostCheckBox.IsChecked = _settings.Topmost;
@@ -251,63 +619,68 @@ public partial class MainWindow : Window
     private void ApplyPreferencesToControls(MonitoringPreferences preferences)
     {
         _loadingUi = true;
-        ThresholdSlider.Value = preferences.Threshold;
-        HysteresisTextBox.Text = ((int)preferences.MinimumAlertDuration.TotalMilliseconds)
-            .ToString(CultureInfo.InvariantCulture);
-        CooldownTextBox.Text = preferences.Cooldown.TotalSeconds
-            .ToString("0.##", CultureInfo.InvariantCulture);
+        var threshold = MonitoringPreferencesFormat.NormalizeThreshold(preferences.Threshold);
+        ThresholdSlider.Value = threshold;
+        ThresholdValueText.Text = MonitoringPreferencesFormat.FormatThreshold(threshold);
+        HysteresisTextBox.Text = MonitoringPreferencesFormat.FormatMinimumDuration(preferences.MinimumAlertDuration);
+        CooldownTextBox.Text = MonitoringPreferencesFormat.FormatCooldown(preferences.Cooldown);
         BeepCheckBox.IsChecked = preferences.BeepEnabled;
         _loadingUi = false;
+
+        ClearFieldErrorIfVisible(HysteresisErrorText, HysteresisTextBox, MinimumDurationHelp);
+        ClearFieldErrorIfVisible(CooldownErrorText, CooldownTextBox, CooldownHelp);
     }
 
-    private string? SelectedDeviceId => (MicrophoneComboBox.SelectedItem as AudioDeviceInfo)?.Id;
+    private string? SelectedDeviceId => MicrophoneComboBox.SelectedValue as string;
 
     private MonitoringPreferences BuildPreferencesFromUi()
     {
-        var hysteresisMilliseconds = TryParseMilliseconds(HysteresisTextBox.Text, out var milliseconds)
-            ? milliseconds
-            : (int)_runtimeMonitoring.MinimumAlertDuration.TotalMilliseconds;
-        var cooldownSeconds = TryParseCooldownSeconds(CooldownTextBox.Text, out var seconds)
-            ? seconds
-            : _runtimeMonitoring.Cooldown.TotalSeconds;
+        var minimumDuration = MonitoringPreferencesFormat.TryParseMinimumDuration(
+            HysteresisTextBox.Text,
+            out var parsedDuration)
+            ? parsedDuration
+            : _settings.Monitoring.MinimumAlertDuration;
+        var cooldown = MonitoringPreferencesFormat.TryParseCooldown(
+            CooldownTextBox.Text,
+            out var parsedCooldown)
+            ? parsedCooldown
+            : _settings.Monitoring.Cooldown;
 
         return new MonitoringPreferences
         {
             MicrophoneId = SelectedDeviceId,
-            Threshold = (float)ThresholdSlider.Value,
-            MinimumAlertDuration = TimeSpan.FromMilliseconds(hysteresisMilliseconds),
-            Cooldown = TimeSpan.FromSeconds(cooldownSeconds),
+            Threshold = MonitoringPreferencesFormat.NormalizeThreshold((float)ThresholdSlider.Value),
+            MinimumAlertDuration = minimumDuration,
+            Cooldown = cooldown,
             BeepEnabled = BeepCheckBox.IsChecked == true
         };
-    }
-
-    private static bool TryParseMilliseconds(string? text, out int milliseconds)
-    {
-        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out milliseconds)
-            && milliseconds >= (int)MonitoringPreferencesValidator.MinimumAlertDuration.TotalMilliseconds
-            && milliseconds <= (int)MonitoringPreferencesValidator.MaximumAlertDuration.TotalMilliseconds;
-    }
-
-    private static bool TryParseCooldownSeconds(string? text, out double seconds)
-    {
-        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds)
-            && double.IsFinite(seconds)
-            && seconds >= MonitoringPreferencesValidator.MinimumCooldown.TotalSeconds
-            && seconds <= MonitoringPreferencesValidator.MaximumCooldown.TotalSeconds;
     }
 
     private void ApplySettingsFromUi()
     {
         var preferences = BuildPreferencesFromUi();
-        var microphoneChanged = preferences.MicrophoneId != _runtimeMonitoring.MicrophoneId;
+        var previousMonitoring = _settings.Monitoring;
+        var microphoneChanged = preferences.MicrophoneId != previousMonitoring.MicrophoneId;
+        var detectionChanged = preferences.Threshold != previousMonitoring.Threshold
+            || preferences.MinimumAlertDuration != previousMonitoring.MinimumAlertDuration
+            || preferences.Cooldown != previousMonitoring.Cooldown;
 
-        _runtimeMonitoring = preferences;
         _settings = _settings with
         {
             Monitoring = preferences,
             Topmost = TopmostCheckBox.IsChecked == true
         };
         Topmost = _settings.Topmost;
+
+        if (MonitoringPreferencesFormat.TryParseMinimumDuration(HysteresisTextBox.Text, out _))
+        {
+            ClearFieldErrorIfVisible(HysteresisErrorText, HysteresisTextBox, MinimumDurationHelp);
+        }
+
+        if (MonitoringPreferencesFormat.TryParseCooldown(CooldownTextBox.Text, out _))
+        {
+            ClearFieldErrorIfVisible(CooldownErrorText, CooldownTextBox, CooldownHelp);
+        }
 
         if (_monitor.Snapshot.IsRunning)
         {
@@ -320,10 +693,9 @@ public partial class MainWindow : Window
                 else
                 {
                     _ = StopMonitoringAsync();
-                    _deviceNotice = "The selected microphone is unavailable. Connect the device and start again.";
                 }
             }
-            else
+            else if (detectionChanged)
             {
                 try
                 {
@@ -331,7 +703,7 @@ public partial class MainWindow : Window
                 }
                 catch (Exception exception)
                 {
-                    SetNotice($"The settings could not be applied: {exception.Message}", isError: true);
+                    _settingsNotice = $"The settings could not be applied: {exception.Message}";
                 }
             }
         }
@@ -352,13 +724,8 @@ public partial class MainWindow : Window
         {
             var devices = _deviceService.EnumerateCaptureDevices();
             var defaultDeviceId = _deviceService.GetDefaultCaptureDeviceId();
-            var previousId = SelectedDeviceId ?? _runtimeMonitoring.MicrophoneId;
-
-            var selection = devices.Any(device => device.Id == previousId)
-                ? previousId
-                : previousId is null
-                    ? devices.FirstOrDefault(device => device.Id == defaultDeviceId)?.Id
-                    : null;
+            var previousId = SelectedDeviceId ?? _settings.Monitoring.MicrophoneId;
+            var selection = AudioDeviceSelection.SelectDeviceId(devices, previousId, defaultDeviceId);
 
             _loadingUi = true;
             MicrophoneComboBox.ItemsSource = devices;
@@ -392,52 +759,131 @@ public partial class MainWindow : Window
         }
         else
         {
+            RefreshDevices();
             await StartMonitoringAsync();
         }
     }
 
-    private async Task StartMonitoringAsync()
+    private Task StartMonitoringAsync()
     {
-        if (SelectedDeviceId is null)
+        return ChangeMonitoringStateAsync(restart: false);
+    }
+
+    private Task RestartMonitoringAsync()
+    {
+        return ChangeMonitoringStateAsync(restart: true);
+    }
+
+    private async Task ChangeMonitoringStateAsync(bool restart)
+    {
+        var deviceId = SelectedDeviceId;
+        if (deviceId is null)
         {
-            SetNotice("Select an input microphone before starting.", isError: true);
+            _deviceNotice = "Select an input microphone before starting.";
+            UpdateUi();
             return;
         }
 
-        var preferences = _runtimeMonitoring with { MicrophoneId = SelectedDeviceId };
-        await _monitor.StartAsync(SelectedDeviceId, preferences);
-        _runtimeMonitoring = preferences;
+        var preferences = _settings.Monitoring with { MicrophoneId = deviceId };
+        _settings = _settings with { Monitoring = preferences };
+        var operationVersion = ++_monitorOperationVersion;
+        _pendingMonitorAction = restart
+            ? ("Applying…", "Applying settings…")
+            : ("Starting…", "Starting monitoring…");
+        UpdateUi();
+
+        try
+        {
+            await (restart ? _monitor.RestartAsync(preferences) : _monitor.StartAsync(preferences));
+        }
+        catch (Exception exception)
+        {
+            if (operationVersion != _monitorOperationVersion)
+            {
+                return;
+            }
+
+            _pendingMonitorAction = null;
+            _settingsNotice = $"The settings could not be applied: {exception.Message}";
+            UpdateUi();
+            return;
+        }
+
+        if (operationVersion != _monitorOperationVersion)
+        {
+            return;
+        }
+
         _deviceNotice = null;
         _settingsNotice = null;
+        _pendingMonitorAction = null;
+
+        try
+        {
+            if (!Equals(_settings.Monitoring, preferences))
+            {
+                _monitor.UpdatePreferences(_settings.Monitoring);
+            }
+        }
+        catch (Exception exception)
+        {
+            _settingsNotice = $"The settings could not be applied: {exception.Message}";
+        }
+
         _uiTimer.Start();
         UpdateUi();
     }
 
     private async Task StopMonitoringAsync()
     {
-        await _monitor.StopAsync();
+        var operationVersion = ++_monitorOperationVersion;
+        _pendingMonitorAction = ("Stopping…", "Stopping monitoring…");
+        UpdateUi();
+
+        try
+        {
+            await _monitor.StopAsync();
+        }
+        catch (Exception exception)
+        {
+            if (operationVersion != _monitorOperationVersion)
+            {
+                return;
+            }
+
+            _pendingMonitorAction = null;
+            _settingsNotice = $"The settings could not be applied: {exception.Message}";
+            UpdateUi();
+            return;
+        }
+
+        if (operationVersion != _monitorOperationVersion)
+        {
+            return;
+        }
+
+        _pendingMonitorAction = null;
         UpdateUi();
     }
 
-    private async Task RestartMonitoringAsync()
-    {
-        var preferences = _runtimeMonitoring with { MicrophoneId = SelectedDeviceId };
-        await _monitor.RestartAsync(SelectedDeviceId!, preferences);
-        _runtimeMonitoring = preferences;
-        _deviceNotice = null;
-        _settingsNotice = null;
-        _uiTimer.Start();
-        UpdateUi();
-    }
-
-    private void Monitor_OnAlertTriggered(object? sender, AlertTriggeredEventArgs e)
+    private void Monitor_OnAlertTriggered(object? sender, EventArgs e)
     {
         if (_disposed || Dispatcher.HasShutdownStarted)
         {
             return;
         }
 
-        Dispatcher.BeginInvoke(new Action(_beepPlayer.Play));
+        Dispatcher.BeginInvoke(new Action(PlayAlertIfEnabled));
+    }
+
+    private void PlayAlertIfEnabled()
+    {
+        if (_disposed || !_settings.Monitoring.BeepEnabled)
+        {
+            return;
+        }
+
+        _beepPlayer.Play();
     }
 
     private void UpdateUi()
@@ -449,35 +895,120 @@ public partial class MainWindow : Window
             _uiTimer.Stop();
         }
 
-        var level = Math.Clamp(snapshot.Level, 0f, 100f);
-        var threshold = _runtimeMonitoring.Threshold;
-        ThresholdText.Text = $"Threshold {threshold:0}";
+        var minimumLevel = AudioLevel.MinimumRelativeLevel;
+        var maximumLevel = AudioLevel.MaximumRelativeLevel;
+        var level = Math.Clamp(snapshot.Level, minimumLevel, maximumLevel);
+        var threshold = _settings.Monitoring.Threshold;
+        var thresholdText = MonitoringPreferencesFormat.FormatThreshold(threshold);
 
         var levelBrush = ResolveLevelBrush(snapshot, level, threshold);
+        var statusBrush = snapshot.ErrorMessage is not null
+            ? _dangerBrush
+            : snapshot.IsRunning
+                ? levelBrush
+                : _mutedBrush;
         LevelFill.Fill = levelBrush;
-        StatusBadge.BorderBrush = snapshot.ErrorMessage is not null ? _dangerBrush : levelBrush;
-        StatusText.Foreground = snapshot.ErrorMessage is not null ? _dangerBrush : levelBrush;
-        StatusText.Text = GetStatusText(snapshot, level, threshold);
+        StatusText.Foreground = statusBrush;
 
-        NoticeText.Text = BuildNoticeText(snapshot);
+        var statusText = GetStatusText(snapshot, level, threshold);
+        if (!string.Equals(StatusText.Text, statusText, StringComparison.Ordinal))
+        {
+            var hadStatus = !string.IsNullOrEmpty(StatusText.Text);
+            StatusText.Text = statusText;
+            StatusText.Announce();
+            var shouldPulse = snapshot.ErrorMessage is not null
+                || (snapshot.IsRunning
+                    && snapshot.AlertState != AlertState.Pending
+                    && level >= threshold);
+
+            if (hadStatus && !_disposed && shouldPulse)
+            {
+                PulseStatusText();
+            }
+        }
+
+        var noticeText = BuildNoticeText(snapshot);
+        var noticeChanged = !string.Equals(NoticeText.Text, noticeText, StringComparison.Ordinal);
+        SetTextIfChanged(NoticeText, noticeText);
         NoticeText.Visibility = string.IsNullOrWhiteSpace(NoticeText.Text)
             ? Visibility.Collapsed
             : Visibility.Visible;
         NoticeText.Foreground = snapshot.ErrorMessage is not null || _settingsNotice is not null
             ? _dangerBrush
             : _mutedBrush;
+        if (noticeChanged && !string.IsNullOrWhiteSpace(NoticeText.Text))
+        {
+            NoticeText.Announce();
+        }
 
         var meterWidth = Math.Max(0, MeterBar.ActualWidth);
-        var markerX = Math.Clamp(meterWidth * threshold / 100d - 1d, 0d, Math.Max(0d, meterWidth - 2d));
-        LevelFill.Width = meterWidth * level / 100d;
-        ThresholdMarker.Margin = new Thickness(markerX, 0, 0, 0);
+        var markerWidth = Math.Max(1d, double.IsNaN(ThresholdMarker.Width) ? ThresholdMarker.ActualWidth : ThresholdMarker.Width);
+        var innerWidth = Math.Max(0d, meterWidth - 2d);
+        var markerCenterX = Math.Clamp(1d + innerWidth * threshold / maximumLevel, 1d, Math.Max(1d, meterWidth - 1d));
+        var markerX = markerCenterX - markerWidth / 2d;
+        LevelFill.Width = innerWidth * level / maximumLevel;
+        ThresholdMarker.Margin = new Thickness(markerX, -3, 0, -3);
+        ThresholdMarker.ToolTip = $"Threshold {thresholdText}";
 
-        var labelWidth = Math.Max(0, ThresholdText.ActualWidth);
-        var labelX = Math.Clamp(markerX + 1d - labelWidth / 2d, 0d, Math.Max(0d, meterWidth - labelWidth));
-        ThresholdText.Margin = new Thickness(labelX, 0, 0, 4);
+        var roundedLevel = (int)Math.Round(level);
+        var meterDescription = $"Relative microphone level {roundedLevel} of 100. Threshold {thresholdText}.";
+        if (roundedLevel != _lastMeterPercent || !string.Equals(_lastMeterDescription, meterDescription, StringComparison.Ordinal))
+        {
+            _lastMeterPercent = roundedLevel;
+            _lastMeterDescription = meterDescription;
+            AutomationProperties.SetName(MeterBar, $"Microphone level {roundedLevel} of 100");
+            AutomationProperties.SetHelpText(MeterBar, meterDescription);
+        }
 
-        StartStopButton.Content = snapshot.IsRunning ? "Stop" : "Start";
-        StartStopButton.IsEnabled = snapshot.IsRunning || SelectedDeviceId is not null;
+        var pendingAction = _pendingMonitorAction;
+        var actionLabel = pendingAction?.Label ?? (snapshot.IsRunning ? "Stop" : "Start");
+        var actionName = pendingAction?.AccessibleName
+            ?? (snapshot.IsRunning ? "Stop monitoring" : "Start monitoring");
+        SetTextIfChanged(StartStopLabel, actionLabel);
+        StartIcon.Visibility = pendingAction is null && !snapshot.IsRunning
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        StopIcon.Visibility = pendingAction is null && snapshot.IsRunning
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        if (!string.Equals(AutomationProperties.GetName(StartStopButton), actionName, StringComparison.Ordinal))
+        {
+            AutomationProperties.SetName(StartStopButton, actionName);
+        }
+
+        StartStopButton.IsEnabled = pendingAction is null
+            && (snapshot.IsRunning || SelectedDeviceId is not null);
+        SettingsPanel.IsEnabled = pendingAction is null;
+    }
+
+    private static void SetTextIfChanged(TextBlock textBlock, string text)
+    {
+        if (!string.Equals(textBlock.Text, text, StringComparison.Ordinal))
+        {
+            textBlock.Text = text;
+        }
+    }
+
+    private void PulseStatusText()
+    {
+        if (UiMotion.IsReducedMotion)
+        {
+            return;
+        }
+
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        var scaleX = new DoubleAnimation(1, 1.04, TimeSpan.FromMilliseconds(140))
+        {
+            AutoReverse = true,
+            EasingFunction = ease
+        };
+        var scaleY = new DoubleAnimation(1, 1.04, TimeSpan.FromMilliseconds(140))
+        {
+            AutoReverse = true,
+            EasingFunction = ease
+        };
+        StatusTextScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
+        StatusTextScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleY);
     }
 
     private MediaBrush ResolveLevelBrush(MonitorSnapshot snapshot, float level, float threshold)
@@ -492,7 +1023,9 @@ public partial class MainWindow : Window
             return _dangerFillBrush;
         }
 
-        return level >= MathF.Max(0f, threshold - 10f) ? _warningFillBrush : _normalFillBrush;
+        return level >= MathF.Max(AudioLevel.MinimumRelativeLevel, threshold - 10f)
+            ? _warningFillBrush
+            : _normalFillBrush;
     }
 
     private static string GetStatusText(MonitorSnapshot snapshot, float level, float threshold)
@@ -509,28 +1042,43 @@ public partial class MainWindow : Window
 
         if (snapshot.AlertState == AlertState.Pending)
         {
-            return "Above threshold...";
+            return "Above threshold…";
         }
 
         return level >= threshold ? "Too loud" : "Monitoring";
     }
 
-    private void SetNotice(string message, bool isError)
+    private void ShowFieldError(AccessibleTextBlock errorText, TextBox textBox, string message)
     {
-        if (isError)
+        errorText.Text = message;
+        errorText.Visibility = Visibility.Visible;
+        errorText.Announce();
+        textBox.BorderBrush = _dangerBrush;
+        AutomationProperties.SetHelpText(textBox, message);
+    }
+
+    private void ClearFieldErrorIfVisible(AccessibleTextBlock errorText, TextBox textBox, string helpText)
+    {
+        if (errorText.Visibility != Visibility.Visible)
         {
-            _settingsNotice = message;
-        }
-        else
-        {
-            _deviceNotice = message;
+            return;
         }
 
-        UpdateUi();
+        errorText.Text = string.Empty;
+        errorText.Visibility = Visibility.Collapsed;
+        textBox.ClearValue(Control.BorderBrushProperty);
+        AutomationProperties.SetHelpText(textBox, helpText);
     }
 
     private string BuildNoticeText(MonitorSnapshot snapshot)
     {
+        if (string.IsNullOrWhiteSpace(snapshot.ErrorMessage)
+            && string.IsNullOrWhiteSpace(_deviceNotice)
+            && string.IsNullOrWhiteSpace(_settingsNotice))
+        {
+            return string.Empty;
+        }
+
         var notices = new List<string>(capacity: 3);
 
         if (!string.IsNullOrWhiteSpace(snapshot.ErrorMessage))
@@ -572,7 +1120,6 @@ public partial class MainWindow : Window
 
         var updatedSettings = _settings with
         {
-            Monitoring = _runtimeMonitoring,
             WindowLeft = double.IsFinite(Left) ? Left : _settings.WindowLeft,
             WindowTop = double.IsFinite(Top) ? Top : _settings.WindowTop,
             Topmost = Topmost

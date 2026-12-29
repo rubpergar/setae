@@ -2,9 +2,6 @@ using Setae.App.Audio;
 
 namespace Setae.App.Monitoring;
 
-/// <summary>
-/// User-configurable values used by the monitor and alert detector.
-/// </summary>
 public sealed record MonitoringPreferences
 {
     public const float DefaultThreshold = 50f;
@@ -31,49 +28,68 @@ public static class MonitoringPreferencesValidator
 
     public static bool IsValid(MonitoringPreferences? preferences)
     {
-        if (preferences is null)
-        {
-            return false;
-        }
-
-        return (preferences.MicrophoneId is null || !string.IsNullOrWhiteSpace(preferences.MicrophoneId))
-            && float.IsFinite(preferences.Threshold)
-            && preferences.Threshold >= MinimumThreshold
-            && preferences.Threshold <= MaximumThreshold
-            && preferences.MinimumAlertDuration >= MinimumAlertDuration
-            && preferences.MinimumAlertDuration <= MaximumAlertDuration
-            && preferences.Cooldown >= MinimumCooldown
-            && preferences.Cooldown <= MaximumCooldown;
+        return TryValidate(preferences, out _);
     }
 
     public static void EnsureValid(MonitoringPreferences? preferences)
     {
+        ArgumentNullException.ThrowIfNull(preferences);
+
+        if (!TryValidate(preferences, out var error))
+        {
+            throw new ArgumentOutOfRangeException(nameof(preferences), error);
+        }
+    }
+
+    private static bool TryValidate(MonitoringPreferences? preferences, out string? error)
+    {
         if (preferences is null)
         {
-            throw new ArgumentNullException(nameof(preferences));
+            error = null;
+            return false;
         }
 
         if (preferences.MicrophoneId is not null && string.IsNullOrWhiteSpace(preferences.MicrophoneId))
         {
-            throw new ArgumentException("The microphone identifier cannot be empty.", nameof(preferences));
+            error = "The microphone identifier cannot be empty.";
+            return false;
         }
 
         if (!float.IsFinite(preferences.Threshold)
             || preferences.Threshold < MinimumThreshold
             || preferences.Threshold > MaximumThreshold)
         {
-            throw new ArgumentOutOfRangeException(nameof(preferences), "The threshold must be between 0 and 100.");
+            error = FormattableString.Invariant(
+                $"The threshold must be between {MinimumThreshold:0} and {MaximumThreshold:0}.");
+            return false;
         }
 
         if (preferences.MinimumAlertDuration < MinimumAlertDuration
             || preferences.MinimumAlertDuration > MaximumAlertDuration)
         {
-            throw new ArgumentOutOfRangeException(nameof(preferences), "The minimum duration must be between 100 ms and 3 s.");
+            error = $"The minimum duration must be between {FormatDuration(MinimumAlertDuration)} and {FormatDuration(MaximumAlertDuration)}.";
+            return false;
         }
 
         if (preferences.Cooldown < MinimumCooldown || preferences.Cooldown > MaximumCooldown)
         {
-            throw new ArgumentOutOfRangeException(nameof(preferences), "Cooldown must be between 0 and 30 s.");
+            error = $"Cooldown must be between {FormatSeconds(MinimumCooldown)} and {FormatSeconds(MaximumCooldown)} s.";
+            return false;
         }
+
+        error = null;
+        return true;
+    }
+
+    private static string FormatDuration(TimeSpan duration)
+    {
+        return duration.Ticks % TimeSpan.TicksPerSecond == 0 && duration >= TimeSpan.FromSeconds(1)
+            ? FormattableString.Invariant($"{duration.TotalSeconds:0.##} s")
+            : FormattableString.Invariant($"{duration.TotalMilliseconds:0.##} ms");
+    }
+
+    private static string FormatSeconds(TimeSpan duration)
+    {
+        return FormattableString.Invariant($"{duration.TotalSeconds:0.##}");
     }
 }

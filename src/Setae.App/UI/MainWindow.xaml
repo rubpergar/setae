@@ -1,274 +1,376 @@
 <Window x:Class="Setae.App.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Setae.App.UI"
         Title="Setae"
-        Width="380"
+        Icon="/Setae.App;component/Assets/setae.ico"
+        Width="560"
         SizeToContent="Height"
-        MinWidth="360"
+        MinWidth="500"
         ResizeMode="CanMinimize"
         WindowStartupLocation="Manual"
-        Background="{DynamicResource WindowBackgroundBrush}"
+        Background="{DynamicResource CanvasBrush}"
         Foreground="{DynamicResource TextBrush}"
         UseLayoutRounding="True"
-        Closing="Window_OnClosing">
-    <Grid Margin="20,18">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <Grid x:Name="MeterArea" Margin="0,0,0,6">
+        Closing="Window_OnClosing"
+        PreviewKeyDown="Window_OnPreviewKeyDown">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Focusable="False">
+        <Grid x:Name="ContentRoot" Margin="20,18,20,18" Opacity="0">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="ContentTranslate" Y="4" />
+            </Grid.RenderTransform>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="46" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock x:Name="ThresholdText"
-                       Text="Threshold 50"
-                       Foreground="{DynamicResource MutedTextBrush}"
-                       FontSize="11"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Left"
-                       Margin="0,0,0,4" />
-            <Grid x:Name="MeterBar" Grid.Row="1">
-                <Border Background="{DynamicResource PanelBackgroundBrush}"
-                        BorderBrush="{DynamicResource ControlBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        ClipToBounds="True" />
-                <Rectangle x:Name="LevelFill"
-                           HorizontalAlignment="Left"
-                           Fill="{DynamicResource InactiveFillBrush}"
-                           RadiusX="3"
-                           RadiusY="3"
-                           Width="0" />
-                <Border x:Name="ThresholdMarker"
-                        Width="2"
-                        HorizontalAlignment="Left"
-                        Background="{DynamicResource TextBrush}"
-                        CornerRadius="1"
-                        Margin="0,3,0,3"
-                         ToolTip="Threshold" />
-            </Grid>
-        </Grid>
 
-        <Grid Grid.Row="1" Margin="1,0,1,14">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="0"
-                       Foreground="{DynamicResource DimTextBrush}"
-                       FontSize="11" />
-            <TextBlock Grid.Column="1"
-                       Text="100"
-                       Foreground="{DynamicResource DimTextBrush}"
-                       FontSize="11"
-                       HorizontalAlignment="Right" />
-        </Grid>
-
-        <Border x:Name="StatusBadge"
-                Grid.Row="2"
-                Background="{DynamicResource PanelBackgroundBrush}"
-                BorderBrush="{DynamicResource ControlBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="9,5"
-                HorizontalAlignment="Left"
-                Margin="0,0,0,10">
-            <TextBlock x:Name="StatusText"
-                       Text="Stopped"
-                       FontWeight="SemiBold"
-                       TextWrapping="NoWrap" />
-        </Border>
-
-        <TextBlock x:Name="NoticeText"
-                   Grid.Row="3"
-                   Foreground="{DynamicResource MutedTextBrush}"
-                   FontSize="12"
-                   TextWrapping="Wrap"
-                   Margin="0,0,0,8"
-                   Visibility="Collapsed" />
-
-        <StackPanel Grid.Row="4"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right">
-            <Button x:Name="SettingsButton"
-                    Style="{StaticResource SecondaryButton}"
-                     Content="Settings"
-                    Margin="0,0,8,0"
-                    Click="SettingsButton_OnClick" />
-            <Button x:Name="StartStopButton"
-                    Style="{StaticResource PrimaryButton}"
-                     Content="Start"
-                    Click="StartStopButton_OnClick" />
-        </StackPanel>
-
-        <StackPanel x:Name="SettingsPanel"
-                    Grid.Row="5"
-                    Margin="0,16,0,0"
-                    Visibility="Collapsed">
-            <Border Background="{DynamicResource PanelBackgroundBrush}"
-                    BorderBrush="{DynamicResource ControlBorderBrush}"
+            <Border Grid.Row="0"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource PanelBorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="14,12">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionLabel}"
-                                Text="Input microphone" />
-                    <ComboBox x:Name="MicrophoneComboBox"
-                              Style="{StaticResource DarkComboBox}"
-                              SelectedValuePath="Id"
-                               ToolTip="Microphone to monitor"
-                              Margin="0,0,0,16"
-                              SelectionChanged="MicrophoneComboBox_OnSelectionChanged" />
+                    CornerRadius="24"
+                    Padding="16,12,14,12">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="24"
+                                      ShadowDepth="8"
+                                      Direction="270"
+                                      Opacity="0.28"
+                                      Color="Black" />
+                </Border.Effect>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                        <TextBlock Style="{StaticResource SectionLabel}"
-                                   Margin="0"
-                                    Text="Threshold" />
-                        <Border Style="{StaticResource InfoIcon}"
-                                Margin="6,0,0,0"
+                    <StackPanel Grid.Column="0"
                                 VerticalAlignment="Center"
-                                 ToolTip="Level above which the input is considered too loud. Scale from 0 to 100.">
-                            <TextBlock Text="i"
-                                       Foreground="{DynamicResource MutedTextBrush}"
-                                       FontSize="10"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
-                        </Border>
-                    </StackPanel>
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Slider x:Name="ThresholdSlider"
-                                Minimum="0"
-                                Maximum="100"
-                                TickFrequency="5"
-                                IsSnapToTickEnabled="False"
-                                ValueChanged="ThresholdSlider_OnValueChanged" />
-                        <TextBlock x:Name="ThresholdValueText"
-                                   Grid.Column="1"
-                                   Text="50"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   MinWidth="32"
-                                   TextAlignment="Right"
-                                   VerticalAlignment="Center"
-                                   Margin="12,0,0,0" />
-                    </Grid>
-
-                    <Grid Margin="0,0,0,16">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Style="{StaticResource SectionLabel}"
-                                       Margin="0"
-                                        Text="Minimum duration" />
-                            <Border Style="{StaticResource InfoIcon}"
-                                    Margin="6,0,0,0"
-                                    VerticalAlignment="Center"
-                                     ToolTip="How long the level must remain above the threshold before an alert is triggered. This avoids false alerts from brief peaks.">
-                                <TextBlock Text="i"
-                                           Foreground="{DynamicResource MutedTextBrush}"
-                                           FontSize="10"
-                                           FontWeight="SemiBold"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" />
-                            </Border>
-                        </StackPanel>
-                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,8">
-                            <TextBlock Style="{StaticResource SectionLabel}"
-                                       Margin="0"
-                                        Text="Cooldown" />
-                            <Border Style="{StaticResource InfoIcon}"
-                                    Margin="6,0,0,0"
-                                    VerticalAlignment="Center"
-                                     ToolTip="Time between alerts to avoid repeated notifications. Set to 0 to disable the wait.">
-                                <TextBlock Text="i"
-                                           Foreground="{DynamicResource MutedTextBrush}"
-                                           FontSize="10"
-                                           FontWeight="SemiBold"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center" />
-                            </Border>
-                        </StackPanel>
-
-                        <Grid Grid.Row="1" Grid.Column="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="HysteresisTextBox"
-                                     Style="{StaticResource DarkTextBox}"
-                                     TextChanged="HysteresisTextBox_OnTextChanged"
-                                     LostFocus="HysteresisTextBox_OnLostFocus"
-                                     KeyDown="HysteresisTextBox_OnKeyDown" />
-                            <TextBlock Grid.Column="1"
-                                       Text="ms"
-                                       Foreground="{DynamicResource MutedTextBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0" />
+                                Margin="2,0,12,0">
+                        <Grid x:Name="MeterBar"
+                              Height="8"
+                              Margin="0,0,0,5"
+                              AutomationProperties.Name="Microphone level, 0 to 100"
+                              AutomationProperties.HelpText="Relative microphone level. It is not a calibrated sound pressure measurement.">
+                            <Border Background="{DynamicResource CanvasBrush}"
+                                    BorderBrush="{DynamicResource PanelBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4" />
+                            <Rectangle x:Name="LevelFill"
+                                       HorizontalAlignment="Left"
+                                       Margin="1"
+                                       Fill="{DynamicResource InactiveFillBrush}"
+                                       RadiusX="3"
+                                       RadiusY="3"
+                                       Width="0" />
+                            <Border x:Name="ThresholdMarker"
+                                    Width="2"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource TextBrush}"
+                                    CornerRadius="1"
+                                    VerticalAlignment="Stretch"
+                                    Margin="0,-3,0,-3"
+                                    ToolTip="Threshold" />
                         </Grid>
-                        <Grid Grid.Row="1" Grid.Column="1" Margin="12,0,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox x:Name="CooldownTextBox"
-                                     Style="{StaticResource DarkTextBox}"
-                                     TextChanged="CooldownTextBox_OnTextChanged"
-                                     LostFocus="CooldownTextBox_OnLostFocus"
-                                     KeyDown="CooldownTextBox_OnKeyDown" />
-                            <TextBlock Grid.Column="1"
-                                       Text="s"
-                                       Foreground="{DynamicResource MutedTextBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0" />
-                        </Grid>
-                    </Grid>
-
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                        <CheckBox x:Name="BeepCheckBox"
-                                  Style="{StaticResource DarkCheckBox}"
-                                   Content="Alert sound"
-                                  Checked="BeepCheckBox_OnToggled"
-                                  Unchecked="BeepCheckBox_OnToggled" />
-                        <CheckBox x:Name="TopmostCheckBox"
-                                  Style="{StaticResource DarkCheckBox}"
-                                   Content="Always on top"
-                                  Margin="18,0,0,0"
-                                  Checked="TopmostCheckBox_OnToggled"
-                                  Unchecked="TopmostCheckBox_OnToggled" />
+                        <ui:AccessibleTextBlock x:Name="StatusText"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                TextWrapping="NoWrap"
+                                                RenderTransformOrigin="0,0.5"
+                                                AutomationProperties.LiveSetting="Polite">
+                            <ui:AccessibleTextBlock.RenderTransform>
+                                <ScaleTransform x:Name="StatusTextScale" ScaleX="1" ScaleY="1" />
+                            </ui:AccessibleTextBlock.RenderTransform>
+                        </ui:AccessibleTextBlock>
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                        <Button Style="{StaticResource SecondaryButton}"
-                                 Content="Restore defaults"
-                                Click="RestoreDefaultsButton_OnClick" />
-                        <TextBlock x:Name="RestoreNoticeText"
-                                    Text="Defaults restored"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   FontSize="12"
-                                   VerticalAlignment="Center"
-                                   Margin="10,0,0,0"
-                                   Visibility="Collapsed" />
-                    </StackPanel>
-                </StackPanel>
+                    <ToggleButton x:Name="SettingsButton"
+                                  Grid.Column="1"
+                                  Style="{StaticResource IconToggleButton}"
+                                  Margin="0,0,8,0"
+                                  Checked="SettingsButton_OnChecked"
+                                  Unchecked="SettingsButton_OnUnchecked"
+                                  ToolTip="Settings"
+                                  AutomationProperties.Name="Settings"
+                                  AutomationProperties.HelpText="Show or hide monitoring settings">
+                        <Path Width="16"
+                              Height="16"
+                              Stretch="Uniform"
+                              Fill="{DynamicResource TextBrush}"
+                              Data="M6.9 1.5h2.2l.4 1.6c.3.1.6.3.9.5l1.5-.7 1.6 1.6-.7 1.5c.2.3.4.6.5.9l1.6.4v2.2l-1.6.4c-.1.3-.3.6-.5.9l.7 1.5-1.6 1.6-1.5-.7c-.3.2-.6.4-.9.5l-.4 1.6H6.9l-.4-1.6c-.3-.1-.6-.3-.9-.5l-1.5.7-1.6-1.6.7-1.5c-.2-.3-.4-.6-.5-.9L1.1 8.6V6.4l1.6-.4c.1-.3.3-.6.5-.9l-.7-1.5 1.6-1.6 1.5.7c.3-.2.6-.4.9-.5l.4-1.6ZM8 5.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Z" />
+                    </ToggleButton>
+
+                    <Button x:Name="StartStopButton"
+                            Grid.Column="2"
+                            Style="{StaticResource PrimaryActionButton}"
+                            MinWidth="96"
+                            Click="StartStopButton_OnClick"
+                            AutomationProperties.HelpText="Start or stop microphone monitoring">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path x:Name="StartIcon"
+                                  Width="11"
+                                  Height="11"
+                                  Stretch="Uniform"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,6,0"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                  Data="M4 2.5v11l9-5.5-9-5.5Z" />
+                            <Path x:Name="StopIcon"
+                                  Width="10"
+                                  Height="10"
+                                  Stretch="Uniform"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,6,0"
+                                  Visibility="Collapsed"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}"
+                                  Data="M3 3 H13 V13 H3 Z" />
+                            <TextBlock x:Name="StartStopLabel"
+                                       Text="Start"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Button}}}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
             </Border>
-        </StackPanel>
-    </Grid>
+
+            <ui:AccessibleTextBlock x:Name="NoticeText"
+                                    Grid.Row="1"
+                                    Foreground="{DynamicResource MutedTextBrush}"
+                                    FontSize="13"
+                                    LineHeight="19"
+                                    LineStackingStrategy="BlockLineHeight"
+                                    TextWrapping="Wrap"
+                                    Margin="2,10,2,0"
+                                    Visibility="Collapsed"
+                                    AutomationProperties.LiveSetting="Assertive" />
+
+            <Border x:Name="SettingsPanel"
+                    Grid.Row="2"
+                    ClipToBounds="True"
+                    Visibility="Collapsed"
+                    MaxHeight="0"
+                    Opacity="0"
+                    RenderTransformOrigin="0.5,0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="SettingsPanelTranslate" Y="-6" />
+                </Border.RenderTransform>
+                <Border x:Name="SettingsContent"
+                        Margin="0,12,0,0"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource PanelBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="22"
+                        Padding="16,14">
+                    <StackPanel>
+                        <Label Style="{StaticResource FieldLabel}"
+                               Content="_Input microphone"
+                               Target="{Binding ElementName=MicrophoneComboBox}"
+                               Margin="0,0,0,6" />
+                        <ComboBox x:Name="MicrophoneComboBox"
+                                  Style="{StaticResource DarkComboBox}"
+                                  SelectedValuePath="Id"
+                                  IsTextSearchEnabled="True"
+                                  AutomationProperties.Name="Input microphone"
+                                  AutomationProperties.HelpText="Choose the microphone Setae monitors."
+                                  ToolTip="{Binding SelectedItem.Name, RelativeSource={RelativeSource Self}}"
+                                  ToolTipService.ShowDuration="15000"
+                                  Margin="0,0,0,14"
+                                  SelectionChanged="MicrophoneComboBox_OnSelectionChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextBrush}"
+                                               FontSize="13" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Label Grid.Column="0"
+                                   Style="{StaticResource FieldLabel}"
+                                   Content="_Threshold"
+                                   Target="{Binding ElementName=ThresholdSlider}" />
+                            <ContentControl x:Name="ThresholdInfo"
+                                            Grid.Column="1"
+                                            Style="{StaticResource InfoIcon}"
+                                            Margin="6,0,0,0"
+                                            VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Slider x:Name="ThresholdSlider"
+                                    Grid.Column="0"
+                                    TickFrequency="1"
+                                    IsSnapToTickEnabled="True"
+                                    SmallChange="1"
+                                    LargeChange="5"
+                                    IsMoveToPointEnabled="True"
+                                    AutomationProperties.Name="Threshold" />
+                            <TextBlock x:Name="ThresholdValueText"
+                                       Grid.Column="1"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       MinWidth="36"
+                                       TextAlignment="Right"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0,0,0"
+                                       Typography.NumeralAlignment="Tabular" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,7,0">
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Label Grid.Column="0"
+                                           Style="{StaticResource FieldLabel}"
+                                           Content="_Minimum duration"
+                                           Target="{Binding ElementName=HysteresisTextBox}" />
+                                    <ContentControl x:Name="MinimumDurationInfo"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource InfoIcon}"
+                                                    Margin="6,0,0,0"
+                                                    VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="HysteresisTextBox"
+                                             Grid.Column="0"
+                                             Style="{StaticResource DarkTextBox}"
+                                             TextChanged="HysteresisTextBox_OnTextChanged"
+                                             LostFocus="HysteresisTextBox_OnLostFocus"
+                                             KeyDown="SettingsTextBox_OnKeyDown"
+                                             AutomationProperties.Name="Minimum duration"
+                                             Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="ms"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,0,0" />
+                                </Grid>
+                                <ui:AccessibleTextBlock x:Name="HysteresisErrorText"
+                                                        Style="{StaticResource FieldErrorText}"
+                                                        Visibility="Collapsed"
+                                                        AutomationProperties.LiveSetting="Assertive" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Label Grid.Column="0"
+                                           Style="{StaticResource FieldLabel}"
+                                           Content="_Cooldown"
+                                           Target="{Binding ElementName=CooldownTextBox}" />
+                                    <ContentControl x:Name="CooldownInfo"
+                                                    Grid.Column="1"
+                                                    Style="{StaticResource InfoIcon}"
+                                                    Margin="6,0,0,0"
+                                                    VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="CooldownTextBox"
+                                             Grid.Column="0"
+                                             Style="{StaticResource DarkTextBox}"
+                                             TextChanged="CooldownTextBox_OnTextChanged"
+                                             LostFocus="CooldownTextBox_OnLostFocus"
+                                             KeyDown="SettingsTextBox_OnKeyDown"
+                                             AutomationProperties.Name="Cooldown"
+                                             Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="s"
+                                               Style="{StaticResource CaptionText}"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0,0,0" />
+                                </Grid>
+                                <ui:AccessibleTextBlock x:Name="CooldownErrorText"
+                                                        Style="{StaticResource FieldErrorText}"
+                                                        Visibility="Collapsed"
+                                                        AutomationProperties.LiveSetting="Assertive" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                            <CheckBox x:Name="BeepCheckBox"
+                                      Style="{StaticResource DarkCheckBox}"
+                                      Content="_Alert sound"
+                                      Checked="BeepCheckBox_OnToggled"
+                                      Unchecked="BeepCheckBox_OnToggled" />
+                            <CheckBox x:Name="TopmostCheckBox"
+                                      Style="{StaticResource DarkCheckBox}"
+                                      Content="Always _on top"
+                                      Margin="18,0,0,0"
+                                      Checked="TopmostCheckBox_OnToggled"
+                                      Unchecked="TopmostCheckBox_OnToggled" />
+                            <Border Style="{StaticResource PrivacyBadge}"
+                                    Margin="18,0,0,0"
+                                    ToolTip="Processes microphone levels on this device. No recording or network.">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="6"
+                                             Height="6"
+                                             Fill="{DynamicResource AccentBrush}"
+                                             VerticalAlignment="Center"
+                                             Margin="0,0,6,0" />
+                                    <TextBlock Text="Local only"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               AutomationProperties.Name="Local only"
+                                               AutomationProperties.HelpText="Processes microphone levels on this device. No recording or network." />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Content="_Restore defaults"
+                                    Click="RestoreDefaultsButton_OnClick" />
+                            <ui:AccessibleTextBlock x:Name="RestoreNoticeText"
+                                                    Grid.Column="1"
+                                                    Text="Defaults restored"
+                                                    Foreground="{DynamicResource AccentBrush}"
+                                                    FontSize="12"
+                                                    VerticalAlignment="Center"
+                                                    Margin="10,0,0,0"
+                                                    Visibility="Collapsed"
+                                                    Opacity="0"
+                                                    AutomationProperties.LiveSetting="Polite" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
+    </ScrollViewer>
 </Window>

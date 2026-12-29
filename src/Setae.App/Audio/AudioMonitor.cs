@@ -4,38 +4,45 @@ namespace Setae.App.Audio;
 
 public sealed class AudioMonitor : IDisposable
 {
-    private readonly AudioDeviceService _deviceService;
+    private readonly CaptureSessionFactory _sessionFactory;
     private readonly object _gate = new();
-    private readonly object _lifecycleGate = new();
-    private WasapiCaptureSession? _session;
+    private readonly object _queueGate = new();
+    private SessionToken? _session;
     private MonitorSnapshot _snapshot = MonitorSnapshot.Stopped();
     private int _disposed;
+    private Task _operationTail = Task.CompletedTask;
+    private Task _cleanupTail = Task.CompletedTask;
 
     public AudioMonitor(AudioDeviceService deviceService)
+        : this(CreateFactory(deviceService))
     {
-        ArgumentNullException.ThrowIfNull(deviceService);
-        _deviceService = deviceService;
     }
 
-    public event EventHandler<AlertTriggeredEventArgs>? AlertTriggered;
+    internal AudioMonitor(CaptureSessionFactory sessionFactory)
+    {
+        ArgumentNullException.ThrowIfNull(sessionFactory);
+        _sessionFactory = sessionFactory;
+    }
+
+    public event EventHandler? AlertTriggered;
 
     public MonitorSnapshot Snapshot => Volatile.Read(ref _snapshot);
 
-    public Task StartAsync(string deviceId, MonitoringPreferences preferences)
+    public Task StartAsync(MonitoringPreferences preferences)
     {
-        ValidateArguments(deviceId, preferences);
-        return Task.Run(() => StartCore(deviceId, preferences, restart: false));
+        ValidateStartPreferences(preferences);
+        return EnqueueOperation(() => StartCore(preferences, restart: false));
     }
 
-    public Task RestartAsync(string deviceId, MonitoringPreferences preferences)
+    public Task RestartAsync(MonitoringPreferences preferences)
     {
-        ValidateArguments(deviceId, preferences);
-        return Task.Run(() => StartCore(deviceId, preferences, restart: true));
+        ValidateStartPreferences(preferences);
+        return EnqueueOperation(() => StartCore(preferences, restart: true));
     }
 
     public Task StopAsync()
     {
-        return Task.Run(StopCore);
+        return EnqueueOperation(StopCore);
     }
 
     public void UpdatePreferences(MonitoringPreferences preferences)
@@ -44,7 +51,7 @@ public sealed class AudioMonitor : IDisposable
 
         lock (_gate)
         {
-            _session?.UpdatePreferences(preferences);
+            _session?.Session?.UpdatePreferences(preferences);
         }
     }
 
@@ -55,129 +62,195 @@ public sealed class AudioMonitor : IDisposable
             return;
         }
 
-        StopCore();
+        var stopTask = EnqueueOperation(StopCore);
+        stopTask.GetAwaiter().GetResult();
     }
 
-    private static void ValidateArguments(string deviceId, MonitoringPreferences preferences)
+    private static CaptureSessionFactory CreateFactory(AudioDeviceService deviceService)
     {
+        ArgumentNullException.ThrowIfNull(deviceService);
+
+        return (deviceId, preferences, onLevel, onAlert, onStopped) =>
+        {
+            var device = deviceService.OpenCaptureDevice(deviceId);
+            return new WasapiCaptureSession(device, preferences, onLevel, onAlert, onStopped);
+        };
+    }
+
+    private static void ValidateStartPreferences(MonitoringPreferences preferences)
+    {
+        if (preferences is null)
+        {
+            throw new ArgumentNullException(nameof(preferences));
+        }
+
+        if (string.IsNullOrWhiteSpace(preferences.MicrophoneId))
+        {
+            throw new ArgumentException("Select a microphone before starting.", nameof(preferences));
+        }
+
         MonitoringPreferencesValidator.EnsureValid(preferences);
+    }
 
-        if (string.IsNullOrWhiteSpace(deviceId))
+    private Task EnqueueOperation(Action operation)
+    {
+        lock (_queueGate)
         {
-            throw new ArgumentException("Select a microphone before starting.", nameof(deviceId));
+            var next = _operationTail.ContinueWith(
+                _ => operation(),
+                CancellationToken.None,
+                TaskContinuationOptions.None,
+                TaskScheduler.Default);
+            _operationTail = next;
+            return next;
         }
     }
 
-    private void StartCore(string deviceId, MonitoringPreferences preferences, bool restart)
+    private void StartCore(MonitoringPreferences preferences, bool restart)
     {
-        lock (_lifecycleGate)
+        if (Volatile.Read(ref _disposed) != 0)
         {
-            if (Volatile.Read(ref _disposed) != 0)
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (!restart && _session is not null)
             {
                 return;
-            }
-
-            if (!restart && Snapshot.IsRunning)
-            {
-                return;
-            }
-
-            StopCore();
-
-            WasapiCaptureSession? session = null;
-
-            try
-            {
-                var device = _deviceService.OpenCaptureDevice(deviceId);
-                session = new WasapiCaptureSession(
-                    device,
-                    preferences,
-                    OnLevel,
-                    OnAlert,
-                    OnStopped);
-
-                lock (_gate)
-                {
-                    _session = session;
-                }
-
-                session.Start();
-                PublishSnapshot(new MonitorSnapshot(true, 0f, AlertState.Normal, null));
-            }
-            catch (Exception exception)
-            {
-                session?.Dispose();
-
-                lock (_gate)
-                {
-                    if (ReferenceEquals(_session, session))
-                    {
-                        _session = null;
-                    }
-                }
-
-                PublishSnapshot(MonitorSnapshot.Stopped(DescribeCaptureError(exception)));
             }
         }
+
+        StopCore();
+
+        var token = new SessionToken();
+
+        try
+        {
+            var session = _sessionFactory(
+                preferences.MicrophoneId!,
+                preferences,
+                (level, state) => OnLevel(token, level, state),
+                () => OnAlert(token),
+                exception => OnStopped(token, exception));
+            token.Attach(session);
+
+            lock (_gate)
+            {
+                _session = token;
+            }
+
+            session.Start();
+
+            lock (_gate)
+            {
+                if (ReferenceEquals(_session, token))
+                {
+                    PublishSnapshot(new MonitorSnapshot(true, 0f, AlertState.Normal, null));
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            lock (_gate)
+            {
+                if (ReferenceEquals(_session, token))
+                {
+                    _session = null;
+                }
+            }
+
+            token.DisposeSession();
+            DrainCleanup();
+            PublishSnapshot(MonitorSnapshot.Stopped(DescribeCaptureError(exception)));
+        }
+
+        DrainCleanup();
     }
 
     private void StopCore()
     {
-        lock (_lifecycleGate)
+        SessionToken? token;
+
+        lock (_gate)
         {
-            WasapiCaptureSession? session;
-
-            lock (_gate)
-            {
-                session = _session;
-                _session = null;
-                PublishSnapshot(MonitorSnapshot.Stopped());
-            }
-
-            session?.Dispose();
+            token = _session;
+            _session = null;
+            PublishSnapshot(MonitorSnapshot.Stopped());
         }
+
+        token?.DisposeSession();
+        DrainCleanup();
     }
 
-    private void OnLevel(WasapiCaptureSession session, float level, AlertState state)
+    private void OnLevel(SessionToken token, float level, AlertState state)
     {
         lock (_gate)
         {
-            if (ReferenceEquals(_session, session))
+            if (ReferenceEquals(_session, token))
             {
                 PublishSnapshot(new MonitorSnapshot(true, level, state, null));
             }
         }
     }
 
-    private void OnAlert(WasapiCaptureSession session, AlertTriggeredEventArgs alert)
+    private void OnAlert(SessionToken token)
     {
-        EventHandler<AlertTriggeredEventArgs>? alertHandler;
+        EventHandler? alertHandler;
 
         lock (_gate)
         {
-            alertHandler = ReferenceEquals(_session, session) ? AlertTriggered : null;
-        }
-
-        alertHandler?.Invoke(this, alert);
-    }
-
-    private void OnStopped(WasapiCaptureSession session, Exception? exception)
-    {
-        lock (_gate)
-        {
-            if (!ReferenceEquals(_session, session))
+            if (!ReferenceEquals(_session, token))
             {
                 return;
             }
 
-            _session = null;
-            var errorMessage = exception is null
-                ? "Capture stopped. Check that the microphone is still connected."
-                : DescribeCaptureError(exception);
-            PublishSnapshot(MonitorSnapshot.Stopped(errorMessage));
+            alertHandler = AlertTriggered;
         }
 
-        _ = Task.Run(session.Dispose);
+        alertHandler?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnStopped(SessionToken token, Exception? exception)
+    {
+        lock (_queueGate)
+        {
+            lock (_gate)
+            {
+                if (!ReferenceEquals(_session, token))
+                {
+                    return;
+                }
+
+                _session = null;
+                var errorMessage = exception is null
+                    ? "Capture stopped. Check that the microphone is still connected."
+                    : DescribeCaptureError(exception);
+                PublishSnapshot(MonitorSnapshot.Stopped(errorMessage));
+                ScheduleCleanupLocked(token);
+            }
+        }
+    }
+
+    private void ScheduleCleanupLocked(SessionToken token)
+    {
+        _cleanupTail = _cleanupTail.ContinueWith(
+            _ => token.DisposeSession(),
+            CancellationToken.None,
+            TaskContinuationOptions.None,
+            TaskScheduler.Default);
+    }
+
+    private void DrainCleanup()
+    {
+        Task cleanup;
+
+        lock (_queueGate)
+        {
+            cleanup = _cleanupTail;
+        }
+
+        cleanup.GetAwaiter().GetResult();
     }
 
     private void PublishSnapshot(MonitorSnapshot snapshot)
@@ -193,5 +266,42 @@ public sealed class AudioMonitor : IDisposable
         }
 
         return $"Capture could not start or continue: {exception.Message} Check that the microphone is connected and try again.";
+    }
+
+    private sealed class SessionToken
+    {
+        private int _disposed;
+        private ICaptureSession? _session;
+
+        public ICaptureSession? Session => Volatile.Read(ref _session);
+
+        public void Attach(ICaptureSession session)
+        {
+            Volatile.Write(ref _session, session);
+        }
+
+        public void DisposeSession()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            var session = Volatile.Read(ref _session);
+
+            if (session is null)
+            {
+                return;
+            }
+
+            try
+            {
+                session.Dispose();
+            }
+            catch
+            {
+                // Cleanup must continue even if a capture session fails to release its resources.
+            }
+        }
     }
 }

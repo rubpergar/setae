@@ -11,7 +11,6 @@ public partial class App : System.Windows.Application
     private const string MutexName = "Local\\Setae.App.SingleInstance";
 
     private Mutex? _instanceMutex;
-    private bool _ownsMutex;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -20,7 +19,6 @@ public partial class App : System.Windows.Application
         try
         {
             _instanceMutex = new Mutex(true, MutexName, out var createdNew);
-            _ownsMutex = createdNew;
 
             if (!createdNew)
             {
@@ -57,7 +55,7 @@ public partial class App : System.Windows.Application
             mainWindow.DisposeForApplicationExit();
         }
 
-        if (_ownsMutex && _instanceMutex is not null)
+        if (_instanceMutex is not null)
         {
             try
             {
@@ -67,9 +65,11 @@ public partial class App : System.Windows.Application
             {
                 // The process no longer owns the mutex.
             }
+
+            _instanceMutex.Dispose();
+            _instanceMutex = null;
         }
 
-        _instanceMutex?.Dispose();
         base.OnExit(e);
     }
 }
